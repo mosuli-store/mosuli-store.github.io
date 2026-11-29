@@ -1,3 +1,5 @@
+/* A unisex perfume appears in men, women and unisex. It is one product with one stock. */
+const inSection = (p, g) => g === 'unisex' ? p.gender === 'unisex' : (p.gender === g || p.gender === 'unisex');
 'use strict';
 /* ===== MOSULI store — storefront views ===== */
 
@@ -35,7 +37,7 @@ function homeSections(all) {
   const secs = [['men', t('men')], ['women', t('women')], ['unisex', t('unisex')]];
   let html = '';
   secs.forEach(([g, label]) => {
-    const l = all.filter(p => p.gender === g);
+    const l = all.filter(p => inSection(p, g));
     if (!l.length) return;
     html += `<section><div class="sechead"><div><h2>${label}</h2><div class="sub">${l.length} ${isAr() ? 'عطر' : 'perfumes'}</div></div><a href="#/shop?g=${g}">${isAr() ? 'كل ' + label : 'All ' + label} ←</a></div>
     <div class="grid">${l.slice(0, 4).map(productCard).join('')}</div></section>`;
@@ -48,7 +50,7 @@ function shopFiltered() {
   const q = new URLSearchParams((location.hash.split('?')[1] || ''));
   const g = q.get('g') || ''; const sort = q.get('sort') || 'new';
   let list = DB.products.filter(p => p.active);
-  if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => p.gender === g);
+  if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => inSection(p, g));
   const term = (UI.q || '').trim().toLowerCase();
   if (term) list = list.filter(p => [p.ar, p.en, p.ref, p.famAr, p.famEn].join(' ').toLowerCase().includes(term));
   if (sort === 'low') list = list.slice().sort((a, b) => minPrice(a) - minPrice(b));
