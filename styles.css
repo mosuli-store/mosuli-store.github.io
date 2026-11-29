@@ -260,3 +260,14 @@ tr:hover td{background:rgba(201,162,39,.03)}
 .rp .btn{margin-top:26px}
 .pdesc{margin:0 0 18px}.pdesc p{font-size:14px;line-height:2;color:#d8cdb8;margin:0 0 10px}
 .pdesc .rep{border:1px solid var(--line);background:rgba(201,162,39,.07);padding:10px 14px;border-radius:3px;color:var(--gold2);font-size:13.5px}
+.prices s,.price s,.line small s{color:var(--mut);font-weight:400;font-size:.8em;margin-inline-start:8px;text-decoration:line-through}
+.obadge{display:inline-flex;gap:8px;align-items:center;background:var(--gold2);color:#17120a;border-radius:3px;padding:3px 10px;font-size:12px;margin:2px 0 6px}
+.obadge b{font-weight:800}.obadge span{font-weight:600}
+.pcard .obadge{margin:4px 0 2px}
+.oline{font-size:13px;color:var(--gold2);margin:4px 0 12px}
+.offerbox{border:1px solid var(--gold2);background:rgba(201,162,39,.12);border-radius:3px;padding:12px 16px;margin:14px 0;font-size:13.5px;line-height:1.9;color:#efe3c4}
+.offerbox b{display:block;color:var(--gold2);font-size:15px}
+.offerbox.home{margin:0 0 14px}
+.obadge{white-space:nowrap}
+.pcard .obadge{font-size:11px;gap:6px;padding:3px 8px;max-width:100%}
+.pcard .price{gap:6px}

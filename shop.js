@@ -21,7 +21,7 @@ function viewHome() {
     <div><b>${t('trust1')}</b>${t('trust1s')}</div><div><b>${t('trust2')}</b>${t('trust2s')}</div>
     <div><b>${t('trust3')}</b>${t('trust3s')}</div><div><b>${t('trust4')}</b>${t('trust4s')}</div>
   </div>
-  <div class="wrap" style="padding-top:22px">${policyBox('home')}</div>
+  <div class="wrap" style="padding-top:22px">${offerBox('home')}${policyBox('home')}</div>
   ${homeSections(best)}
   <section style="padding-top:0">
     <div class="sechead"><div><h2>${t('whyTitle')}</h2><div class="sub">${t('whySub')}</div></div></div>
@@ -98,7 +98,8 @@ function viewProduct(id) {
       <h1>${esc(pname(p))}</h1>
       <div class="en">${esc(p.en)} · EAU DE PARFUM</div>
       <div class="rate"><span style="color:${totalStock(p) ? 'var(--ok)' : 'var(--bad)'}">${totalStock(p) ? t('available') : t('out')}</span></div>
-      <div class="prices"><b>${nf(v.price)} ${cur()}</b></div>
+      <div class="prices"><b>${nf(v.price)} ${cur()}</b>${offerOn(v) ? `<s>${nf(regOf(v))} ${cur()}</s>` : ''}</div>
+      ${offerBadge(v)}${offerOn(v) ? `<div class="oline">${isAr() ? 'سعر افتتاح المتجر لفترة محدودة' : 'Store opening price for a limited time'}</div>` : ''}
       ${descHtml(p.descAr)}
       ${p.ref ? `<div class="refl" style="font-size:13px">${isAr() ? 'المرجع' : 'Reference'}: <b>${esc(p.ref)}</b></div>` : ''}${p.aging ? `<div class="refl" style="font-size:13px">${esc(agingText(p.aging))}</div>` : ''}
       <div style="font-size:11.5px;color:var(--mut);margin-bottom:6px">${t('size')}</div>
@@ -145,7 +146,7 @@ function viewCart() {
           const p = DB.products.find(x => x.id === i.pid); const v = p && p.variants.find(x => x.ml === i.ml);
           return `<div class="line">
             <div class="thumb">${pimg(p, 50, 70)}</div>
-            <div class="meta"><b>${esc(pname(p))}</b><small>${i.ml}ml · ${nf(v.price)} ${cur()}</small>
+            <div class="meta"><b>${esc(pname(p))}</b><small>${i.ml}ml · ${nf(v.price)} ${cur()}${offerOn(v) ? ` <s>${nf(regOf(v))}</s>` : ''}</small>
               <div class="row2" style="margin-top:8px">
                 <div class="qty" style="width:104px;padding:5px 10px"><button onclick="setQty(${idx},${i.qty - 1})">−</button><b>${i.qty}</b><button onclick="setQty(${idx},${i.qty + 1})">+</button></div>
                 <button class="rm" onclick="setQty(${idx},0)">${isAr() ? 'حذف' : 'Remove'}</button>
@@ -163,7 +164,7 @@ function viewCart() {
         ${disc ? `<div class="li"><span>${t('discount')} (${esc(DB.cart.coupon)})</span><span style="color:var(--ok)">− ${nf(disc)}</span></div>` : ''}
         <div class="li"><span>${t('ship')} — ${esc(gov)}</span><span>${ship ? nf(ship) : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
-        ${items.length ? policyBox() : ''}
+        ${items.length ? offerBox() + policyBox() : ''}
         ${toFree > 0 && items.length ? `<div class="hint" style="margin:8px 0">${t('addMore', { n: nf(toFree) })}</div>` : ''}
         <div class="field" style="margin-top:12px"><label>${t('coupon')}</label>
           <div class="row2"><input id="cpn" placeholder="MOSULI10" value="${esc(DB.cart.coupon || '')}"><button class="btn ghost sm" onclick="applyCoupon()">${t('apply')}</button></div>

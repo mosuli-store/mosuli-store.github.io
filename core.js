@@ -402,7 +402,8 @@ function productCard(p) {
       ${p.ref ? `<div class="refl">${isAr() ? 'المرجع' : 'Reference'}: ${esc(p.ref)}</div>` : ''}
       ${ag ? `<div class="refl">${esc(ag)}</div>` : ''}
       <div class="sizes">${p.variants.map(v => `<span class="${v.stock ? '' : 'out'}">${v.ml}ml</span>`).join('')}</div>
-      <div class="price"><b>${t('from')} ${nf(minPrice(p))} ${cur()}</b><i>${totalStock(p) ? t('available') : t('out')}</i></div>
+      ${offerBadge(minVar(p))}
+      <div class="price"><b>${t('from')} ${nf(minPrice(p))} ${cur()}${offerOn(minVar(p)) ? ` <s>${nf(regOf(minVar(p)))}</s>` : ''}</b><i>${totalStock(p) ? t('available') : t('out')}</i></div>
     </div>
   </div>`;
 }
@@ -412,3 +413,12 @@ function descHtml(d) {
   const main = i >= 0 ? d.slice(0, i).trim() : d, note = i >= 0 ? d.slice(i).trim() : '';
   return `<div class="pdesc"><p>${esc(main)}</p>${note ? `<p class="rep">${esc(note)}</p>` : ''}</div>`;
 }
+
+/* Grand-opening offer: regular prices are the user's rule (350 / 550). Offer price comes from the store. */
+const REG_PRICE = { 50: 350, 100: 550 };
+const regOf = v => REG_PRICE[v.ml] || 0;
+const offerOn = v => regOf(v) > v.price;
+const arDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const offerBadge = v => offerOn(v) ? `<div class="obadge"><b>${isAr() ? 'عرض الافتتاح' : 'Opening offer'}</b><span>${isAr() ? 'خصم ' + arDigits(regOf(v) - v.price) + ' ج.م' : (regOf(v) - v.price) + ' EGP off'}</span></div>` : '';
+const offerBox = extra => `<div class="offerbox ${extra || ''}"><b>${isAr() ? 'عرض الافتتاح' : 'Grand opening offer'}</b><span>${isAr() ? 'سعر افتتاح المتجر لفترة محدودة' : 'Store opening price for a limited time'}</span></div>`;
+const minVar = p => p.variants.reduce((a, b) => (b.price < a.price ? b : a));
