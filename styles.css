@@ -254,3 +254,7 @@ tr:hover td{background:rgba(201,162,39,.03)}
 .policy b{display:block;color:var(--gold2);font-size:14px}
 .policy a{color:var(--gold2);white-space:nowrap}
 .policy.home{margin:0}
+.rp h1{font-size:26px;line-height:1.5;margin:0 0 22px}
+.rp h2{font-size:17px;line-height:1.6;margin:30px 0 8px;color:var(--gold2)}
+.rp p{font-size:15px;line-height:2;margin:0 0 6px;color:#d8cdb8}
+.rp .btn{margin-top:26px}

@@ -31,23 +31,23 @@ function seed() {
       { id: 'p1', ar: 'عنبر بغداد', en: 'AMBER OF BAGHDAD', famAr: 'شرقي • دافئ', famEn: 'Oriental • Warm', gender: 'unisex', badgeAr: 'الأكثر مبيعًا', badgeEn: 'Bestseller', c: '#4a2d12', ref: 'خمرة', active: true,
         descAr: 'عنبر دافئ يفتح على القرفة والبرغموت، وينتهي بمسك وخشب الصندل. عطر مسائي بثبات طويل.',
         notes: { top: ['قرفة', 'جوزة الطيب', 'برغموت'], heart: ['تمر', 'برالين', 'زهر العسل'], base: ['عنبر', 'مسك', 'خشب الصندل', 'فانيلا'] },
-        variants: [{ ml: 30, price: 320, stock: 14 }, { ml: 50, price: 450, stock: 9 }, { ml: 100, price: 720, stock: 4 }] },
+        variants: [{ ml: 50, price: 250, stock: 9 }, { ml: 100, price: 450, stock: 4 }] },
       { id: 'p2', ar: 'نسيم الرصافة', en: 'BREEZE OF RUSAFА', famAr: 'خشبي • منعش', famEn: 'Woody • Fresh', gender: 'men', badgeAr: '', badgeEn: '', c: '#1c2b33', ref: 'سوفاج', active: true,
         descAr: 'برغموت وفلفل أسود على قلب من اللافندر، بقاعدة من Ambroxan وخشب الأرز. عطر نهاري نظيف.',
         notes: { top: ['برغموت', 'فلفل أسود'], heart: ['لافندر', 'يانسون'], base: ['Ambroxan', 'خشب الأرز', 'لبان'] },
-        variants: [{ ml: 30, price: 300, stock: 11 }, { ml: 50, price: 420, stock: 6 }, { ml: 100, price: 690, stock: 0 }] },
+        variants: [{ ml: 50, price: 250, stock: 6 }, { ml: 100, price: 450, stock: 0 }] },
       { id: 'p3', ar: 'زعفران دار السلام', en: 'SAFFRON OF DAR AS-SALAM', famAr: 'شرقي • توابلي', famEn: 'Oriental • Spicy', gender: 'men', badgeAr: 'جديد', badgeEn: 'New', c: '#3d2412', ref: 'وان مليون', active: true,
         descAr: 'زعفران وقرفة فوق قلب من الورد الدمشقي، وقاعدة عنبرية حلوة. حضور قوي للمناسبات.',
         notes: { top: ['زعفران', 'قرفة', 'جريب فروت'], heart: ['ورد دمشقي', 'ياسمين'], base: ['عنبر', 'جلد', 'باتشولي'] },
-        variants: [{ ml: 30, price: 290, stock: 8 }, { ml: 50, price: 410, stock: 12 }, { ml: 100, price: 670, stock: 3 }] },
+        variants: [{ ml: 50, price: 250, stock: 12 }, { ml: 100, price: 450, stock: 3 }] },
       { id: 'p4', ar: 'ليل الكرخ', en: 'NIGHT OF KARKH', famAr: 'خشبي • حمضي', famEn: 'Woody • Citrus', gender: 'men', badgeAr: '', badgeEn: '', c: '#152a3a', ref: 'بلو دي شانيل', active: true,
         descAr: 'ليمون وبرغموت على قلب من الزنجبيل، بقاعدة من خشب الصندل والعنبر. أنيق وهادئ.',
         notes: { top: ['ليمون', 'برغموت', 'نعناع'], heart: ['زنجبيل', 'ياسمين'], base: ['خشب الصندل', 'عنبر', 'مسك'] },
-        variants: [{ ml: 30, price: 310, stock: 5 }, { ml: 50, price: 430, stock: 7 }, { ml: 100, price: 700, stock: 2 }] },
+        variants: [{ ml: 50, price: 250, stock: 7 }, { ml: 100, price: 450, stock: 2 }] },
       { id: 'p5', ar: 'عود الموصل', en: 'OUD OF MOSUL', famAr: 'عودي • عنبري', famEn: 'Oud • Amber', gender: 'unisex', badgeAr: '', badgeEn: '', c: '#33202b', ref: 'ديور أوم إنتنس', active: true,
         descAr: 'عود كمبودي وورد على قاعدة عنبر ومسك. عطر شتوي كثيف، يكفي منه رشتان.',
         notes: { top: ['ورد', 'فلفل وردي'], heart: ['عود كمبودي', 'باتشولي'], base: ['عنبر', 'مسك', 'فانيلا'] },
-        variants: [{ ml: 30, price: 330, stock: 6 }, { ml: 50, price: 470, stock: 5 }, { ml: 100, price: 760, stock: 1 }] }
+        variants: [{ ml: 50, price: 250, stock: 5 }, { ml: 100, price: 450, stock: 1 }] }
     ],
     coupons: [
       { code: 'MOSULI10', type: 'percent', value: 10, min: 0, active: true },
@@ -92,10 +92,10 @@ function seedOrders(d) {
     return { id: 'seed' + i, no: String(no), ts, customer: { name, phone, gov, city: '', address: '—', notes: '' }, items: lines, subtotal, discount: 0, ship, total: subtotal + ship, pay, status, history: [{ status, ts }] };
   };
   d.orders = [
-    mk(0, 'منة الله سامي', '01001234567', 'القاهرة', [['p1', 50, 1], ['p2', 30, 1]], 'cod', 'new', 0),
+    mk(0, 'منة الله سامي', '01001234567', 'القاهرة', [['p1', 50, 1], ['p2', 50, 1]], 'cod', 'new', 0),
     mk(1, 'أحمد عبد الله', '01112223344', 'الإسكندرية', [['p4', 100, 1]], 'cod', 'shipped', 1),
     mk(2, 'كريم مصطفى', '01223334455', 'المنصورة'.replace('المنصورة', 'الدقهلية'), [['p3', 50, 1]], 'instapay', 'delivered', 2),
-    mk(3, 'سارة إبراهيم', '01098765432', 'الجيزة', [['p1', 30, 2]], 'cod', 'confirmed', 1),
+    mk(3, 'سارة إبراهيم', '01098765432', 'الجيزة', [['p1', 50, 2]], 'cod', 'confirmed', 1),
     mk(4, 'يوسف حسن', '01555667788', 'الغربية', [['p5', 50, 1]], 'vodafone', 'preparing', 0)
   ];
   d.counter = 1042;
@@ -114,7 +114,7 @@ const I18N = {
     whyTitle: 'لماذا موصلي', whySub: 'مش مجرد عطر في زجاجة',
     why1: 'تعبئة طازجة', why1p: 'بنخلط ونعبّي بعد الطلب، عشان الرايحة توصل بأعلى ثبات.',
     why2: 'تركيز ٣٠٪', why2p: 'زيوت عطرية خام عالية التركيز، بثبات من ٦ لـ ٨ ساعات على البشرة.',
-    why3: 'تختار مقاسك', why3p: '٣٠ و٥٠ و١٠٠ مل، مع تجربة صغيرة تقدر تضيفها مع أي طلب.',
+    why3: 'تختار مقاسك', why3p: '٥٠ أو ١٠٠ مل، مع تستر مجاني ٥ مل مع كل زجاجة.',
     reviews: 'كلام العملاء', reviewsSub: '٤.٨ من ٥ — ٢١٤ تقييم',
     shopTitle: 'كل العطور', shopSub: 'تعبئة طازجة، تركيز عالٍ',
     filterAll: 'الكل', men: 'رجالي', women: 'حريمي', unisex: 'للجنسين', sort: 'ترتيب',
@@ -153,7 +153,7 @@ const I18N = {
     whyTitle: 'Why MOSULI', whySub: 'More than a bottle',
     why1: 'Freshly filled', why1p: 'We blend and fill after your order so it arrives at full strength.',
     why2: '30% concentration', why2p: 'High-concentration raw oils, 6-8 hours on skin.',
-    why3: 'Your size', why3p: '30, 50 and 100 ml, plus a small tester with any order.',
+    why3: 'Your size', why3p: '50 or 100 ml, with a free 5 ml tester in every bottle.',
     reviews: 'Customer words', reviewsSub: '4.8 of 5 — 214 reviews',
     shopTitle: 'All perfumes', shopSub: 'Freshly filled, high concentration',
     filterAll: 'All', men: 'Men', women: 'Women', unisex: 'Unisex', sort: 'Sort',
@@ -339,16 +339,16 @@ function policyBox(extra) {
   return `<div class="policy ${extra || ''}"><b>${isAr() ? 'تستر مجاني ٥ مل مع كل زجاجة' : 'Free 5 ml tester with every bottle'}</b><span>${esc(policyShort())}</span> <a href="#/returns">${isAr() ? 'سياسة الاسترجاع والتستر' : 'Returns & tester policy'}</a></div>`;
 }
 function viewReturns() {
-  return isAr() ? `<div class="wrap" style="padding:30px 18px;max-width:820px;line-height:2.1">
-  <h1 style="font-size:32px">سياسة الاسترجاع والتستر</h1>
+  return isAr() ? `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
+  <h1>سياسة الاسترجاع والتستر</h1>
   <h2>١. تستر مجاني مع كل زجاجة</h2><p>مع كل زجاجة حجم ٥٠ أو ١٠٠ مل تصلك عبوة تستر مجانية حجمها حوالي ٥ مل.</p>
   <h2>٢. جرّب التستر أولًا</h2><p>استخدم التستر لتجربة العطر. إذا أعجبك العطر، ابدأ باستخدام الزجاجة الكبيرة.</p>
   <h2>٣. لو لم يعجبك العطر</h2><p>إذا لم يعجبك العطر، أو لأي سبب آخر، لا تستخدم الزجاجة الكبيرة، ويمكنك إرجاعها.</p>
   <h2>٤. مدة الاسترجاع ١٤ يومًا</h2><p>خلال ١٤ يومًا يُقبل الاسترجاع بشكل طبيعي. بعد مرور ١٤ يومًا لا يكون المتجر مسؤولًا.</p>
   <h2>٥. أي تفاصيل أخرى</h2><p>لأي سؤال آخر عن الاسترجاع، تواصل معنا عبر واتساب.</p>
   <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a> <a class="btn ghost" href="#/shop">تصفح العطور</a></p></div>`
-  : `<div class="wrap" style="padding:30px 18px;max-width:820px;line-height:2.1">
-  <h1 style="font-size:32px">Returns & tester policy</h1>
+  : `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
+  <h1>Returns & tester policy</h1>
   <h2>1. Free tester with every bottle</h2><p>Every 50 ml or 100 ml bottle comes with a free tester of about 5 ml.</p>
   <h2>2. Try the tester first</h2><p>Use the tester to try the scent. If you like it, start using the big bottle.</p>
   <h2>3. If you do not like it</h2><p>If you do not like the scent, or for any other reason, do not use the big bottle and you can return it.</p>
