@@ -75,4 +75,13 @@ async function cloudSendOrder(o) {
     return await r.json();
   } catch (e) { return { ok: false, network: true }; }
 }
+async function cloudRpc(name, args) {
+  try {
+    const r = await fetch(CLOUD.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, cloudHeaders()), body: JSON.stringify(args) });
+    if (!r.ok) return { ok: false, network: true };
+    return await r.json();
+  } catch (e) { return { ok: false, network: true }; }
+}
+const _render1 = render;
+render = function () { _render1(); if (typeof lstInit === 'function') lstInit(); };
 window.addEventListener('load', () => { cloudSync(); });

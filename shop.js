@@ -299,6 +299,7 @@ function viewDone(id) {
       <div class="ph"><b>${t('doneTitle')}</b><span class="st ${o.status}">${t('st' + cap(o.status))}</span></div>
       <div class="pb">
         <div class="okbox">${t('doneSub', { no: o.no })}</div>
+        ${DB.live ? `<div id="lst" class="lst" data-no="${esc(o.no)}" data-phone="${esc(o.customer.phone)}"></div>` : ''}
         ${policyBox()}
         <div class="li"><span>${t('orderNo')}</span><b style="color:var(--gold2)">#${o.no}</b></div>
         <div class="li"><span>${t('name')}</span><span>${esc(o.customer.name)} · ${esc(o.customer.phone)}</span></div>
@@ -320,6 +321,10 @@ function payLabel(p) {
 }
 
 function viewTrack() {
+  if (DB.live) return viewTrackLive();
+  return viewTrackLocal();
+}
+function viewTrackLocal() {
   const phone = DB.cart.trackPhone || '';
   const orders = phone ? DB.orders.filter(o => o.customer.phone === phone) : [];
   return `
@@ -348,17 +353,17 @@ function heroBottle() {
   const c = '#4a2d12', k = c.slice(1);
   const svg = `<svg class="hsvg" viewBox="0 0 150 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="overflow:visible">
   <defs><linearGradient id="hg1${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#100c14"/><stop offset="1" stop-color="${c}"/></linearGradient>
-  <linearGradient id="hg3${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d939b"/><stop offset=".35" stop-color="#eef0f2"/><stop offset="1" stop-color="#7c828a"/></linearGradient>
   <linearGradient id="hg2${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1c"/><stop offset=".4" stop-color="#e2c25a"/><stop offset="1" stop-color="#7a5c16"/></linearGradient>
   <linearGradient id="hgl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.16)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
   <ellipse cx="75" cy="238" rx="52" ry="7" fill="rgba(0,0,0,.55)"/>
   <g class="pump">
-    <rect x="67.5" y="33" width="15" height="9" rx="4.5" fill="url(#hg3${k})"/>
-    <rect x="64.6" y="36" width="4" height="2.6" rx="1.3" fill="#b9bec6"/>
-    <circle cx="64.9" cy="37.3" r="1" fill="#0c0a10"/>
+    <rect x="71.5" y="14" width="7" height="14" fill="#7a5c16"/>
+    <rect x="62" y="6" width="28" height="10" rx="3" fill="url(#hg2${k})"/>
+    <rect x="55" y="8.6" width="9" height="4.4" rx="2" fill="#c9a227"/>
+    <rect x="55" y="9.6" width="2.4" height="2.4" rx="1.2" fill="#1a1308"/>
   </g>
-  <rect x="63" y="41" width="24" height="12" rx="2" fill="url(#hg3${k})"/>
-  <g stroke="rgba(0,0,0,.3)" stroke-width=".8"><line x1="67" y1="42" x2="67" y2="52"/><line x1="71" y1="42" x2="71" y2="52"/><line x1="75" y1="42" x2="75" y2="52"/><line x1="79" y1="42" x2="79" y2="52"/><line x1="83" y1="42" x2="83" y2="52"/></g>
+  <rect x="63" y="26" width="24" height="16" rx="2" fill="url(#hg2${k})"/>
+  <rect x="58" y="40" width="34" height="12" rx="1" fill="#20160a"/>
   <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#hg1${k})" stroke="rgba(201,162,39,.45)"/>
   <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#hgl${k})"/>
   <rect x="42" y="112" width="66" height="60" fill="none" stroke="rgba(201,162,39,.35)"/>
@@ -393,7 +398,7 @@ function heroSpray() {
   cv.style.left = (-r.width * 2) + 'px'; cv.style.top = (-r.height * 0.05) + 'px';
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const sx = r.width * 2 + (64 / 150) * r.width, sy = r.height * 0.05 + (37.3 / 250) * r.height;
+  const sx = r.width * 2 + (56 / 150) * r.width, sy = r.height * 0.05 + (11 / 250) * r.height;
   const ps = [], T0 = performance.now() + 140, N = 520, S = r.width / 250;
   for (let i = 0; i < N; i++) {
     const a = Math.PI + (Math.random() - 0.5) * 0.7 - 0.12;
@@ -427,4 +432,68 @@ function heroInit() {
     ['touchend', 'touchcancel'].forEach(ev => mq.addEventListener(ev, () => setTimeout(() => pause(false), 1200), { passive: true }));
   }
   if (!UI._sprayed) { UI._sprayed = true; setTimeout(heroSpray, 900); }
+}
+
+
+/* ---- live order status / cancel (Supabase RPC) ---- */
+const ST_AR = { Confirmed: 'مؤكد', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي', Returned: 'مرتجع' };
+const ST_EN = { Confirmed: 'Confirmed', Preparing: 'Preparing', Shipped: 'Shipped', Delivered: 'Delivered', Cancelled: 'Cancelled', Returned: 'Returned' };
+const ST_STEPS = ['Confirmed', 'Preparing', 'Shipped', 'Delivered'];
+const stLabel = x => (isAr() ? ST_AR : ST_EN)[x] || x;
+function orderStateHTML(r, no, phone) {
+  if (!r) return '';
+  if (r.loading) return `<div class="hint">${isAr() ? 'جاري التحقق من حالة الطلب...' : 'Checking order status...'}</div>`;
+  if (r.network) return `<div class="hint">${isAr() ? 'تعذّر تحميل حالة الطلب. جرّب مرة أخرى بعد قليل.' : 'Could not load the order status. Try again shortly.'}</div>`;
+  if (!r.ok) return `<div class="empty">${isAr() ? 'مفيش طلب بالرقم ده. اتأكد من رقم الطلب ورقم الموبايل.' : 'No order found. Check the order number and phone.'}</div>`;
+  const st = r.status, idx = ST_STEPS.indexOf(st), dead = st === 'Cancelled' || st === 'Returned';
+  const steps = dead ? '' : `<div class="steps">${ST_STEPS.map((x, i) => `<span class="${i <= idx ? 'on' : ''}">${stLabel(x)}</span>`).join('')}</div>`;
+  let extra = '';
+  if (r.cancellable) extra = `<button class="btn ghost" id="cbtn" onclick="cancelOrderLive('${esc(no)}','${esc(phone)}')">${isAr() ? 'إلغاء الطلب' : 'Cancel order'}</button><div class="hint" style="margin-top:6px">${isAr() ? 'تقدر تلغي الطلب طالما لسه مااتشحنش.' : 'You can cancel until the order ships.'}</div>`;
+  else if (st === 'Shipped') extra = `<div class="hint">${isAr() ? 'الطلب اتشحن ومينفعش يتلغي، تقدر ترجعه بعد الاستلام.' : 'The order has shipped and cannot be cancelled. You can return it after delivery.'} <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
+  else if (st === 'Delivered') extra = `<div class="hint">${isAr() ? 'لو عايز ترجّع الطلب، تقدر خلال ١٤ يوم من الاستلام.' : 'You can return the order within 14 days of delivery.'} <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
+  else if (st === 'Cancelled') extra = `<div class="hint">${isAr() ? 'تم إلغاء الطلب.' : 'This order was cancelled.'}</div>`;
+  return `<div class="stbox"><div class="li"><span>${t('status')}</span><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span></div>${steps}${extra}<div id="cmsg" class="cmsg"></div></div>`;
+}
+async function fetchOrderLive(no, phone) { return cloudRpc('get_store_order', { order_no: String(no), phone: String(phone) }); }
+async function lstInit() {
+  const el = document.getElementById('lst'); if (!el || el._done) return; el._done = 1;
+  el.innerHTML = orderStateHTML({ loading: 1 });
+  const r = await fetchOrderLive(el.dataset.no, el.dataset.phone);
+  if (el.isConnected) el.innerHTML = orderStateHTML(r, el.dataset.no, el.dataset.phone);
+}
+async function cancelOrderLive(no, phone) {
+  if (!confirm(isAr() ? 'متأكد إنك عايز تلغي الطلب؟' : 'Cancel this order?')) return;
+  const b = document.getElementById('cbtn'); if (b) b.disabled = true;
+  const r = await cloudRpc('cancel_store_order', { order_no: String(no), phone: String(phone) });
+  const box = document.getElementById('cmsg');
+  if (r.ok) { const o = DB.orders.find(x => String(x.no) === String(no)); if (o) { o.status = 'cancelled'; save(); } await refreshStatus(no, phone); const m = document.getElementById('cmsg'); if (m) m.textContent = isAr() ? 'تم إلغاء الطلب.' : 'Order cancelled.'; return; }
+  if (r.error === 'NOT_CANCELLABLE') { await refreshStatus(no, phone); const m = document.getElementById('cmsg'); if (m) m.textContent = isAr() ? 'الطلب اتشحن ومينفعش يتلغي، تقدر ترجعه بعد الاستلام' : 'The order has shipped and cannot be cancelled. You can return it after delivery.'; return; }
+  if (box) box.textContent = r.error === 'NOT_FOUND' ? (isAr() ? 'مفيش طلب بالرقم ده.' : 'Order not found.') : (isAr() ? 'تعذّر الإلغاء. جرّب مرة أخرى.' : 'Could not cancel. Try again.');
+  if (b) b.disabled = false;
+}
+async function refreshStatus(no, phone) {
+  const host = document.getElementById('lst') || document.getElementById('trkres'); if (!host) return;
+  host.innerHTML = orderStateHTML(await fetchOrderLive(no, phone), no, phone);
+}
+function viewTrackLive() {
+  const last = DB.orders[0];
+  const no = UI.trkNo != null ? UI.trkNo : (last ? last.no : ''), ph = UI.trkPh != null ? UI.trkPh : (last ? last.customer.phone : '');
+  return `
+  <div class="wrap" style="max-width:820px;padding-top:26px">
+    <div class="panel">
+      <div class="ph"><b>${t('trackTitle')}</b><span class="hint">${isAr() ? 'اكتب رقم الطلب ورقم الموبايل اللي طلبت بيه' : 'Enter your order number and the phone you ordered with'}</span></div>
+      <div class="pb">
+        <div class="row2"><input id="trkno" inputmode="numeric" placeholder="${isAr() ? 'رقم الطلب' : 'Order no.'}" value="${esc(no)}"><input id="trkph" inputmode="numeric" placeholder="01xxxxxxxxx" value="${esc(ph)}"></div>
+        <div style="margin-top:10px"><button class="btn sm" onclick="trackLive()">${isAr() ? 'اعرض حالة الطلب' : 'Show status'}</button></div>
+        <div id="trkres" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>`;
+}
+async function trackLive() {
+  const no = ($('#trkno').value || '').trim().replace(/^#/, ''), ph = ($('#trkph').value || '').trim();
+  UI.trkNo = no; UI.trkPh = ph;
+  const host = $('#trkres'); if (!no || !ph) { host.innerHTML = `<div class="hint">${isAr() ? 'اكتب رقم الطلب ورقم الموبايل.' : 'Enter both fields.'}</div>`; return; }
+  host.innerHTML = orderStateHTML({ loading: 1 });
+  host.innerHTML = orderStateHTML(await fetchOrderLive(no, ph), no, ph);
 }
