@@ -354,7 +354,7 @@ function heroBottle() {
   const c = '#4a2d12', k = c.slice(1);
   const svg = bottle(c, 150, 250).replace(/<svg width="150" height="250"/, '<svg class="hsvg" style="overflow:visible"')
     .replace(/(<rect x="63" y="26" width="24" height="16"[^>]*\/>)/, '<g class="pump">$1</g>');
-  return `<div class="hcol"><div class="hb" onclick="heroSpray()" role="img" aria-label="${isAr() ? 'زجاجة موصلي' : 'MOSULI bottle'}">${svg}<canvas class="mist"></canvas></div>${tickerHTML()}</div>`;
+  return `<div class="hcol" style="position:relative"><button type="button" class="snd" onclick="sndToggle(this)" aria-label="${isAr() ? 'الصوت' : 'Sound'}">${sndIcon()}</button><div class="hb" onclick="heroSpray()" role="img" aria-label="${isAr() ? 'زجاجة موصلي' : 'MOSULI bottle'}">${svg}<canvas class="mist"></canvas></div>${tickerHTML()}</div>`;
 }
 
 function tickerHTML() {
@@ -367,13 +367,58 @@ function tickerHTML() {
   return `<div class="mq" dir="ltr" aria-label="${isAr() ? 'عطورنا' : 'Our perfumes'}"><div class="mqtrack" style="--mqd:${Math.max(40, want * 3.2)}s">${one}<span class="mqdup" aria-hidden="true">${one}</span></div></div>`;
 }
 
+/* Spray sound: synthesized filtered noise burst (no samples). Starts after the first user gesture. */
+let _ac = null;
+function sndOn() { try { return localStorage.getItem('mosuli_snd') !== '0'; } catch (e) { return true; } }
+function sndIcon() { return sndOn() ? '\u{1F50A}' : '\u{1F507}'; }
+function sndToggle(b) {
+  try { localStorage.setItem('mosuli_snd', sndOn() ? '0' : '1'); } catch (e) {}
+  document.querySelectorAll('.snd').forEach(x => x.textContent = sndIcon());
+  if (sndOn()) { sndUnlock(); setTimeout(() => sprayHiss(), 50); }
+}
+function sndUnlock() {
+  try {
+    if (!_ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; _ac = new C(); }
+    if (_ac.state === 'suspended') _ac.resume();
+  } catch (e) {}
+}
+function sprayHiss() {
+  if (!sndOn() || !_ac || _ac.state !== 'running') return;
+  try {
+    const t = _ac.currentTime + 0.14, dur = 0.75, sr = _ac.sampleRate;
+    const buf = _ac.createBuffer(1, Math.ceil(sr * dur), sr), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = _ac.createBufferSource(); src.buffer = buf;
+    const hp = _ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+    const bp = _ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(7000, t); bp.frequency.exponentialRampToValueAtTime(4500, t + dur); bp.Q.value = 0.6;
+    const gn = _ac.createGain();
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
+    gn.gain.setValueAtTime(0.16, t + 0.3); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(hp); hp.connect(bp); bp.connect(gn); gn.connect(_ac.destination);
+    src.start(t); src.stop(t + dur);
+  } catch (e) {}
+}
+(function () {
+  let done = false;
+  const first = () => {
+    if (done) return; done = true;
+    ['pointerdown', 'touchstart', 'click', 'keydown', 'wheel'].forEach(e => removeEventListener(e, first, true));
+    removeEventListener('scroll', first, true);
+    sndUnlock();
+    const hb = document.querySelector('.hb');
+    if (hb && !hb._busy && sndOn()) { const r = hb.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && !(hb.contains(event && event.target))) setTimeout(() => heroSpray(), 120); }
+  };
+  ['pointerdown', 'touchstart', 'click', 'keydown', 'wheel'].forEach(e => addEventListener(e, first, { capture: true, passive: true }));
+  addEventListener('scroll', first, { capture: true, passive: true });
+})();
+
 let _mistRun = 0;
 function heroSpray() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const hb = document.querySelector('.hb'); if (!hb) return;
   const cv = hb.querySelector('canvas.mist'), pump = hb.querySelector('.pump'), svg = hb.querySelector('.hsvg');
   if (!cv || !svg || hb._busy) return; hb._busy = true;
-  pump.classList.remove('press'); void pump.getBoundingClientRect(); pump.classList.add('press');
+  pump.classList.remove('press'); void pump.getBoundingClientRect(); pump.classList.add('press'); sndUnlock(); sprayHiss();
   const r = svg.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = Math.round(r.width * 3), H = Math.round(r.height * 0.9);
   const ox = r.width * 2 - 0, oy = r.height * 0.08;
@@ -433,7 +478,7 @@ function orderStateHTML(r, no, phone) {
   let extra = '';
   if (r.cancellable) extra = `<button class="btn ghost" id="cbtn" onclick="cancelOrderLive('${esc(no)}','${esc(phone)}')">${isAr() ? 'إلغاء الطلب' : 'Cancel order'}</button><div class="hint" style="margin-top:6px">${isAr() ? 'تقدر تلغي الطلب طالما لسه مااتشحنش.' : 'You can cancel until the order ships.'}</div>`;
   else if (st === 'Shipped') extra = `<div class="hint">${isAr() ? 'الطلب اتشحن ومينفعش يتلغي، تقدر ترجعه بعد الاستلام.' : 'The order has shipped and cannot be cancelled. You can return it after delivery.'} <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
-  else if (st === 'Delivered') extra = `<div class="hint">${isAr() ? 'لو عايز ترجّع الطلب، تقدر خلال ١٤ يوم من الاستلام.' : 'You can return the order within 14 days of delivery.'} <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
+  else if (st === 'Delivered') extra = `<div class="hint">${isAr() ? 'لو عايز ترجّع الطلب، ادخل على حسابك وابعت طلب إرجاع خلال ١٤ يوم من الاستلام.' : 'To return the order, open your account and send a return request within 14 days of delivery.'} <a href="#/account" style="color:var(--gold2)">${isAr() ? 'حسابي' : 'My account'}</a> · <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
   else if (st === 'Cancelled') extra = `<div class="hint">${isAr() ? 'تم إلغاء الطلب.' : 'This order was cancelled.'}</div>`;
   return `<div class="stbox"><div class="li"><span>${t('status')}</span><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span></div>${steps}${extra}<div id="cmsg" class="cmsg"></div></div>`;
 }
@@ -554,6 +599,7 @@ function viewAccount() {
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
     <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div></div></div>
+    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
 const nextAfterLogin = () => { const n = UI._next || '#/'; UI._next = null; go(n); };
@@ -620,7 +666,9 @@ async function aordInit() {
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
     const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
-    return `<div class="line" style="align-items:center"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}</div>`;
+    const rs = o.return_status || (o.return && o.return.status) || '';
+    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : (o.returnable ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب إرجاع</a>` : '');
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}</div>` : ''}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
@@ -630,4 +678,63 @@ async function acctCancel(no) {
   if (r && r.ok) { const el = document.getElementById('aord'); if (el) { el._done = 0; aordInit(); } return; }
   alert(r && r.error === 'NOT_CANCELLABLE' ? 'الطلب اتشحن ومينفعش يتلغي، تقدر ترجعه بعد الاستلام' : 'تعذّر الإلغاء. جرّب مرة أخرى.');
   const el = document.getElementById('aord'); if (el) { el._done = 0; aordInit(); }
+}
+
+
+/* ---- return request (delivered orders only) ---- */
+const RET_AR = { Pending: 'قيد المراجعة', Accepted: 'مقبول', Rejected: 'مرفوض', Refunded: 'تم الاسترداد' };
+const RET_HINT = {
+  Pending: 'طلب الاسترجاع قيد المراجعة. هنراجع حالة المنتج وبعدها نرسل المبلغ.',
+  Accepted: 'تم قبول طلب الاسترجاع. هنرسل المبلغ فور التأكد من حالة المنتج.',
+  Rejected: 'تم رفض طلب الاسترجاع. لأي استفسار، تواصل معنا عبر واتساب.',
+  Refunded: 'تم إرسال المبلغ إليك.'
+};
+const RET_ERR = {
+  NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', NOT_FOUND: 'الطلب غير موجود.', NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.',
+  WINDOW_EXPIRED: 'انتهت مدة الاسترجاع (١٤ يومًا من الاستلام).', ALREADY_REQUESTED: 'تم تقديم طلب استرجاع لهذا الطلب قبل كده.',
+  BAD_REASON: 'اكتب سبب الاسترجاع.', NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج وهو مغلق.', BAD_REFUND: 'اختر طريقة الاسترداد واكتب الرقم أو الحساب.', TOO_LARGE: 'الصور كبيرة. جرّب صورًا أصغر.'
+};
+const RF = { photos: [], method: 'vodafone', busy: false };
+function viewReturnForm(no) {
+  if (!authUser()) { UI._next = '#/return/' + no; return viewLogin(); }
+  return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/account" class="hint">رجوع</a></div><div class="pb">
+    <div class="okbox" style="margin-bottom:12px">الشروط: المنتج مغلق ولم يُستخدم، وفي عبوته الأصلية، وخلال ١٤ يومًا من الاستلام. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
+    <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
+    <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)"><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div class="hint">حتى ٣ صور.</div></div>
+    <div style="font-size:11.5px;color:var(--mut);margin:12px 0 8px">طريقة الاسترداد <i style="color:var(--bad);font-style:normal">*</i></div>
+    <div class="paym ${RF.method === 'vodafone' ? 'on' : ''}" onclick="retMethod('vodafone')"><div class="dot"></div><div><b>فودافون كاش</b></div></div>
+    <div class="paym ${RF.method === 'instapay' ? 'on' : ''}" onclick="retMethod('instapay')"><div class="dot"></div><div><b>إنستاباي</b></div></div>
+    <div class="field" style="margin-top:10px"><label>${RF.method === 'vodafone' ? 'رقم فودافون كاش' : 'رقم أو عنوان إنستاباي'} <i>*</i></label><input id="r_acct" dir="ltr" placeholder="${RF.method === 'vodafone' ? '01xxxxxxxxx' : 'name@instapay أو رقم الموبايل'}"></div>
+    <p class="hint">نرسل المبلغ فور التأكد من حالة المنتج، عن طريق فودافون كاش أو إنستاباي.</p>
+    <div id="cerr" class="err"></div>
+    <button class="btn wide" style="margin-top:10px" onclick="retSubmit('${esc(no)}')">إرسال طلب الإرجاع</button></div></div></div>`;
+}
+function retMethod(m) { const r = document.getElementById('r_reason'), a = document.getElementById('r_acct'); const keep = { r: r && r.value, a: a && a.value }; RF.method = m; render(); const r2 = document.getElementById('r_reason'); if (r2 && keep.r) r2.value = keep.r; retPrev(); }
+function retPrev() { const p = document.getElementById('r_prev'); if (p) p.innerHTML = RF.photos.map(x => `<img src="${x}" style="width:72px;height:72px;object-fit:cover;border:1px solid var(--line)">`).join(''); }
+function shrink(file) {
+  return new Promise(res => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => { const m = 1280, k = Math.min(1, m / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.7)); };
+    im.onerror = () => { URL.revokeObjectURL(u); res(null); };
+    im.src = u;
+  });
+}
+async function retPick(inp) {
+  const files = [...inp.files].slice(0, 3); RF.photos = [];
+  for (const f of files) { const d = await shrink(f); if (d) RF.photos.push(d); }
+  retPrev();
+}
+async function retSubmit(no) {
+  if (RF.busy) return;
+  const a = authUser(); if (!a) return go('#/login');
+  const reason = gv('r_reason'), acct = gv('r_acct'), box = document.getElementById('cerr');
+  const bad = m => { if (box) box.textContent = m; };
+  if (reason.length < 3) return bad(RET_ERR.BAD_REASON);
+  if (!RF.photos.length) return bad(RET_ERR.NO_PHOTO);
+  if (RF.method === 'vodafone' ? !/^01[0-9]{9}$/.test(acct) : acct.length < 5) return bad(RF.method === 'vodafone' ? 'رقم فودافون كاش غير صحيح. اكتب رقمًا من 11 رقمًا يبدأ بـ 01.' : 'اكتب رقم أو عنوان إنستاباي.');
+  RF.busy = true;
+  const r = await cloudRpc('account_return_create', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, photos: RF.photos });
+  RF.busy = false;
+  if (r && r.ok) { RF.photos = []; UI._retDone = no; go('#/account'); return; }
+  bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }

@@ -231,6 +231,7 @@ function storeShell(parts) {
   else if (view === 'register') body = viewRegister();
   else if (view === 'forgot') body = viewForgot();
   else if (view === 'account') body = viewAccount();
+  else if (view === 'return') body = viewReturnForm(parts[1]);
   else if (view === 'returns') body = viewReturns();
   else if (view === 'admin') body = adminShell([]);
   else body = '<div class="empty">الصفحة غير موجودة · <a href="#/">الرئيسية</a></div>';
@@ -346,16 +347,22 @@ function viewReturns() {
   <h2>١. تستر مجاني مع كل زجاجة</h2><p>مع كل زجاجة حجم ٥٠ أو ١٠٠ مل تصلك عبوة تستر مجانية حجمها حوالي ٥ مل.</p>
   <h2>٢. جرّب التستر أولًا</h2><p>استخدم التستر لتجربة العطر. إذا أعجبك العطر، ابدأ باستخدام الزجاجة الكبيرة.</p>
   <h2>٣. لو لم يعجبك العطر</h2><p>إذا لم يعجبك العطر، أو لأي سبب آخر، لا تستخدم الزجاجة الكبيرة، ويمكنك إرجاعها.</p>
-  <h2>٤. مدة الاسترجاع ١٤ يومًا</h2><p>خلال ١٤ يومًا يُقبل الاسترجاع بشكل طبيعي. بعد مرور ١٤ يومًا لا يكون المتجر مسؤولًا.</p>
-  <h2>٥. أي تفاصيل أخرى</h2><p>لأي سؤال آخر عن الاسترجاع، تواصل معنا عبر واتساب.</p>
+  <h2>٤. شروط الاسترجاع</h2><p>يُقبل الاسترجاع بهذه الشروط: يكون المنتج مغلقًا ولم يُستخدم، وفي عبوته الأصلية، وخلال ١٤ يومًا من تاريخ الاستلام. بعد مرور ١٤ يومًا لا يكون المتجر مسؤولًا.</p>
+  <h2>٥. المنتج المفتوح أو المستخدم</h2><p>المنتج المفتوح أو المستخدم لا يُسترجع.</p>
+  <h2>٦. كيف تطلب الاسترجاع</h2><p>من صفحة حسابك ثم طلباتي، اختر الطلب المسلّم واضغط «طلب إرجاع». اكتب السبب وارفع صورًا للمنتج وهو مغلق، واختر طريقة الاسترداد. يمكن تقديم طلب استرجاع واحد لكل طلب، وتتابع حالته من نفس الصفحة: قيد المراجعة، مقبول، مرفوض، أو تم الاسترداد.</p>
+  <h2>٧. الاسترداد</h2><p>نرسل المبلغ فور التأكد من حالة المنتج، عن طريق فودافون كاش أو إنستاباي حسب اختيارك.</p>
+  <h2>٨. مصاريف الشحن وأي تفاصيل أخرى</h2><p>لأي سؤال عن مصاريف شحن الاسترجاع أو أي تفاصيل أخرى، تواصل معنا عبر واتساب.</p>
   <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a> <a class="btn ghost" href="#/shop">تصفح العطور</a></p></div>`
   : `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
   <h1>Returns & tester policy</h1>
   <h2>1. Free tester with every bottle</h2><p>Every 50 ml or 100 ml bottle comes with a free tester of about 5 ml.</p>
   <h2>2. Try the tester first</h2><p>Use the tester to try the scent. If you like it, start using the big bottle.</p>
   <h2>3. If you do not like it</h2><p>If you do not like the scent, or for any other reason, do not use the big bottle and you can return it.</p>
-  <h2>4. 14-day return window</h2><p>Returns are accepted normally within 14 days. After 14 days the store is not responsible.</p>
-  <h2>5. Anything else</h2><p>For any other question about returns, contact us on WhatsApp.</p>
+  <h2>4. Return conditions</h2><p>A return is accepted when the product is closed and unused, in its original packaging, within 14 days of delivery. After 14 days the store is not responsible.</p>
+  <h2>5. Opened or used products</h2><p>Opened or used products cannot be returned.</p>
+  <h2>6. How to request a return</h2><p>Go to your account, then My orders, choose the delivered order and press "Request a return". Write the reason, upload photos of the closed product, and choose the refund method. One return request per order. You can follow its status on the same page: Under review, Accepted, Rejected, or Refunded.</p>
+  <h2>7. Refund</h2><p>We send the refund as soon as we verify the product's condition, by Vodafone Cash or InstaPay as you choose.</p>
+  <h2>8. Return shipping cost and anything else</h2><p>For questions about return shipping cost or any other detail, contact us on WhatsApp.</p>
   <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">Contact us on WhatsApp</a></p></div>`;
 }
 function agingText(m) {
