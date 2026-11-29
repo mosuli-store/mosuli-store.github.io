@@ -183,6 +183,7 @@ function applyCoupon() {
 }
 
 function viewCheckout() {
+  const gate = checkoutGate(); if (gate) return gate;
   const items = DB.cart.items;
   if (!items.length) return '<div class="empty">' + t('emptyCart') + ' · <a href="#/shop">' + t('continue') + '</a></div>';
   const sub = cartSubtotal(); const disc = cartDiscount(sub); const after = sub - disc;
@@ -194,8 +195,8 @@ function viewCheckout() {
       <div class="ph"><b>${t('contactInfo')}</b><a href="#/cart" class="hint">${t('back')}</a></div>
       <div class="pb">
         <div class="two">
-          <div class="field"><label>${t('name')} <i>*</i></label><input id="f_name" value="${esc(DB.cart.name || '')}" placeholder="${isAr() ? 'الاسم الثلاثي' : 'Full name'}"></div>
-          <div class="field"><label>${t('phone')} <i>*</i></label><input id="f_phone" inputmode="numeric" value="${esc(DB.cart.phone || '')}" placeholder="01xxxxxxxxx"></div>
+          <div class="field"><label>${t('name')} <i>*</i></label><input id="f_name" value="${esc(DB.cart.name || (authUser() ? authUser().user.name : '') || '')}" placeholder="${isAr() ? 'الاسم الثلاثي' : 'Full name'}"></div>
+          <div class="field"><label>${t('phone')} <i>*</i></label><input id="f_phone" inputmode="numeric" ${DB.live && authUser() ? 'readonly' : ''} value="${esc(DB.live && authUser() ? authUser().user.phone : (DB.cart.phone || ''))}" placeholder="01xxxxxxxxx"></div>
         </div>
         <div class="two">
           <div class="field"><label>${t('gov')} <i>*</i></label>
@@ -478,4 +479,155 @@ async function trackLive() {
   const host = $('#trkres'); if (!no || !ph) { host.innerHTML = `<div class="hint">${isAr() ? 'اكتب رقم الطلب ورقم الموبايل.' : 'Enter both fields.'}</div>`; return; }
   host.innerHTML = orderStateHTML({ loading: 1 });
   host.innerHTML = orderStateHTML(await fetchOrderLive(no, ph), no, ph);
+}
+
+
+/* ---- customer accounts (email + password + email code) ----
+   RPC names and argument names are kept in AUTH_RPC / the api object so they match the backend contract in one place. */
+const AUTH_ERR = {
+  BAD_NAME: 'اكتب اسمك بالكامل.', BAD_EMAIL: 'الإيميل غير صحيح.', BAD_PHONE: 'رقم الموبايل غير صحيح. اكتب رقمًا من 11 رقمًا يبدأ بـ 01.',
+  WEAK_PASSWORD: 'كلمة السر ضعيفة. استخدم 6 أحرف على الأقل.', EMAIL_EXISTS: 'الإيميل ده مسجّل قبل كده. سجّل دخول أو استخدم "نسيت كلمة السر".',
+  PHONE_EXISTS: 'رقم الموبايل ده مسجّل قبل كده. سجّل دخول.', ALREADY_REGISTERED: 'الحساب ده مسجّل قبل كده. سجّل دخول.',
+  BAD_LOGIN: 'الإيميل أو الموبايل أو كلمة السر غير صحيحة.', BAD_CODE: 'الكود غير صحيح.',
+  CODE_EXPIRED: 'الكود انتهت صلاحيته. اطلب كود جديد.', TOO_MANY_ATTEMPTS: 'جرّبت كود غلط كتير. اطلب كود جديد.',
+  TOO_MANY: 'محاولات كتير. جرّب بعد شوية.', EMAIL_NOT_CONFIGURED: 'إرسال الكود مش شغال دلوقتي. جرّب بعد شوية أو كلمنا على واتساب.', NOT_LOGGED_IN: 'سجّل دخول الأول.'
+};
+const authErr = r => r && r.network ? 'تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة أخرى.' : (AUTH_ERR[r && r.error] || 'حصل خطأ. جرّب مرة أخرى.');
+const AUTH_KEY = 'mosuli_auth';
+function authGet() { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { return null; } }
+function authSet(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) { } }
+const authUser = () => { const a = authGet(); return a && a.token ? a : null; };
+const authApi = {
+  register: a => cloudRpc('account_register_start', { name: a.name, email: a.email, phone: a.phone, password: a.password }),
+  verify: a => cloudRpc('account_register_verify', { email: a.email, code: a.code }),
+  login: a => cloudRpc('account_login', { identifier: a.identifier, password: a.password }),
+  forgot: a => cloudRpc('account_reset_start', { email: a.email }),
+  reset: a => cloudRpc('account_reset_verify', { email: a.email, code: a.code, new_password: a.password }),
+  me: t => cloudRpc('account_me', { token: t }),
+  logout: t => cloudRpc('account_logout', { token: t }),
+  orders: t => cloudRpc('account_orders', { token: t }),
+  cancel: (t, no) => cloudRpc('account_cancel_order', { token: t, order_no: String(no) })
+};
+const authFromRes = r => ({ token: r.token, user: { name: r.name, email: r.email, phone: r.phone } });
+async function authCheck() {
+  const a = authUser(); if (!a || !DB.live || !window.cloudRpc) return;
+  const r = await authApi.me(a.token);
+  if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); render(); }
+  else if (r && r.ok) authSet({ token: a.token, user: { name: r.name, email: r.email, phone: r.phone } });
+}
+const A = { step: '', email: '', busy: false };
+const gv = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+const setMsg = (m, ok) => { const b = document.getElementById('amsg'); if (b) { b.className = ok ? 'okbox' : 'err'; b.textContent = m; } };
+function authFrame(title, inner) {
+  return `<div class="wrap" style="max-width:480px;padding-top:26px"><div class="panel"><div class="ph"><b>${title}</b></div><div class="pb">${inner}<div id="amsg" class="err" style="margin-top:10px"></div></div></div></div>`;
+}
+const fld = (id, label, type, ph, extra) => `<div class="field"><label>${label}</label><input id="${id}" type="${type || 'text'}" placeholder="${ph || ''}" ${extra || ''} autocomplete="${id === 'a_pass' || id === 'a_pass2' ? 'current-password' : (id === 'a_email' ? 'email' : 'off')}"></div>`;
+function viewLogin() {
+  if (authUser()) return viewAccount();
+  return authFrame('تسجيل الدخول',
+    `${fld('a_email', 'الإيميل أو رقم الموبايل', 'text', 'name@example.com', 'dir="ltr"')}${fld('a_pass', 'كلمة السر', 'password', '', 'dir="ltr"')}
+     <button class="btn wide" onclick="doLogin()">دخول</button>
+     <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px"><a href="#/register" style="color:var(--gold2)">إنشاء حساب جديد</a><a href="#/forgot" style="color:var(--gold2)">نسيت كلمة السر؟</a></div>`);
+}
+function viewRegister() {
+  if (authUser()) return viewAccount();
+  if (A.step === 'code') return authFrame('تفعيل الإيميل',
+    `<p class="hint">بعتنالك كود على ${esc(A.email)}. اكتبه هنا.</p>${fld('a_code', 'كود التفعيل', 'text', '', 'inputmode="numeric" dir="ltr"')}
+     <button class="btn wide" onclick="doVerify()">تفعيل الحساب</button>
+     <div style="margin-top:12px;font-size:13px"><a id="rsend" href="javascript:void 0" onclick="doResend()" style="color:var(--gold2)">إعادة إرسال الكود</a></div>`);
+  return authFrame('إنشاء حساب',
+    `${fld('a_name', 'الاسم', 'text', 'الاسم بالكامل')}${fld('a_email', 'الإيميل', 'email', 'name@example.com', 'dir="ltr"')}${fld('a_phone', 'رقم الموبايل', 'text', '01xxxxxxxxx', 'inputmode="numeric" dir="ltr"')}${fld('a_pass', 'كلمة السر (6 أحرف على الأقل)', 'password', '', 'dir="ltr"')}
+     <button class="btn wide" onclick="doRegister()">إنشاء الحساب</button>
+     <div style="margin-top:14px;font-size:13px">عندك حساب؟ <a href="#/login" style="color:var(--gold2)">سجّل دخول</a></div>`);
+}
+function viewForgot() {
+  if (A.step === 'reset') return authFrame('كلمة سر جديدة',
+    `<p class="hint">بعتنالك كود على ${esc(A.email)}.</p>${fld('a_code', 'الكود', 'text', '', 'inputmode="numeric" dir="ltr"')}${fld('a_pass', 'كلمة السر الجديدة', 'password', '', 'dir="ltr"')}
+     <button class="btn wide" onclick="doReset()">حفظ كلمة السر</button>`);
+  return authFrame('نسيت كلمة السر',
+    `<p class="hint">اكتب إيميلك وهنبعتلك كود.</p>${fld('a_email', 'الإيميل', 'email', 'name@example.com', 'dir="ltr"')}<button class="btn wide" onclick="doForgot()">إرسال الكود</button>`);
+}
+function viewAccount() {
+  const a = authUser(); if (!a) return viewLogin();
+  const u = a.user || {};
+  return `<div class="wrap" style="max-width:820px;padding-top:26px">
+    <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
+    <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
+    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div></div></div>
+    <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
+}
+const nextAfterLogin = () => { const n = UI._next || '#/'; UI._next = null; go(n); };
+async function doLogin() {
+  const identifier = gv('a_email'), password = document.getElementById('a_pass').value;
+  if (!identifier || !password) return setMsg('اكتب الإيميل أو الموبايل وكلمة السر.');
+  const r = await authApi.login({ identifier, password });
+  if (r && r.ok && r.token) { authSet(authFromRes(r)); nextAfterLogin(); return; }
+  setMsg(authErr(r));
+}
+async function doRegister() {
+  const a = { name: gv('a_name'), email: gv('a_email'), phone: gv('a_phone'), password: document.getElementById('a_pass').value };
+  if (a.name.length < 2) return setMsg(AUTH_ERR.BAD_NAME);
+  if (!/^\S+@\S+\.\S+$/.test(a.email)) return setMsg(AUTH_ERR.BAD_EMAIL);
+  if (!/^01[0-9]{9}$/.test(a.phone)) return setMsg(AUTH_ERR.BAD_PHONE);
+  if (a.password.length < 6) return setMsg(AUTH_ERR.WEAK_PASSWORD);
+  const r = await authApi.register(a);
+  if (r && r.ok) { A.step = 'code'; A.email = a.email; A.pending = a; A.sentAt = Date.now(); render(); return; }
+  setMsg(authErr(r));
+}
+async function doVerify() {
+  const code = gv('a_code'); if (!code) return setMsg(AUTH_ERR.BAD_CODE);
+  const r = await authApi.verify({ email: A.email, code });
+  if (r && r.ok && r.token) { authSet(authFromRes(r)); A.step = ''; A.pending = null; nextAfterLogin(); return; }
+  setMsg(authErr(r));
+}
+async function doResend() {
+  if (A.sentAt && Date.now() - A.sentAt < 60000) return setMsg('استنى دقيقة قبل ما تطلب كود جديد.');
+  if (!A.pending) { A.step = ''; render(); return; }
+  const r = await authApi.register(A.pending);
+  if (r && r.ok) A.sentAt = Date.now();
+  setMsg(r && r.ok ? 'بعتنالك كود جديد.' : authErr(r), r && r.ok);
+}
+async function doForgot() {
+  const email = gv('a_email'); if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg(AUTH_ERR.BAD_EMAIL);
+  const r = await authApi.forgot({ email });
+  if (r && r.ok) { A.step = 'reset'; A.email = email; render(); return; }
+  setMsg(authErr(r));
+}
+async function doReset() {
+  const code = gv('a_code'), password = document.getElementById('a_pass').value;
+  if (!code) return setMsg(AUTH_ERR.BAD_CODE); if (password.length < 6) return setMsg(AUTH_ERR.WEAK_PASSWORD);
+  const r = await authApi.reset({ email: A.email, code, password });
+  if (r && r.ok) { A.step = ''; go('#/login'); setTimeout(() => setMsg('تم تغيير كلمة السر. سجّل دخول بيها.', true), 50); return; }
+  setMsg(authErr(r));
+}
+async function doLogout() { const a = authUser(); authSet(null); if (a) authApi.logout(a.token); go('#/'); }
+function checkoutGate() {
+  if (!DB.live || authUser()) return '';
+  UI._next = '#/checkout';
+  return `<div class="wrap" style="max-width:480px;padding-top:26px"><div class="panel"><div class="ph"><b>سجّل دخول عشان تكمل الطلب</b></div><div class="pb">
+    <p class="hint">لإتمام الطلب لازم يكون عندك حساب. بياناتك بتتحفظ وتقدر تتابع طلباتك وتلغيها.</p>
+    <a class="btn wide" href="#/login">تسجيل الدخول</a><div style="height:10px"></div><a class="btn wide ghost" href="#/register">إنشاء حساب جديد</a></div></div></div>`;
+}
+
+async function aordInit() {
+  const el = document.getElementById('aord'); if (!el || el._done) return; el._done = 1;
+  const a = authUser(); if (!a) return;
+  const r = await authApi.orders(a.token);
+  if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); go('#/login'); return; }
+  const list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
+  if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; return; }
+  if (!list || !list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
+  el.innerHTML = list.map(o => {
+    const no = o.order_no || o.no, st = o.status, tot = o.total;
+    const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
+    return `<div class="line" style="align-items:center"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}</div>`;
+  }).join('');
+}
+async function acctCancel(no) {
+  if (!confirm('متأكد إنك عايز تلغي الطلب؟')) return;
+  const a = authUser(); if (!a) return;
+  const r = await authApi.cancel(a.token, no);
+  if (r && r.ok) { const el = document.getElementById('aord'); if (el) { el._done = 0; aordInit(); } return; }
+  alert(r && r.error === 'NOT_CANCELLABLE' ? 'الطلب اتشحن ومينفعش يتلغي، تقدر ترجعه بعد الاستلام' : 'تعذّر الإلغاء. جرّب مرة أخرى.');
+  const el = document.getElementById('aord'); if (el) { el._done = 0; aordInit(); }
 }

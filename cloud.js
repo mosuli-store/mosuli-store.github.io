@@ -12,6 +12,7 @@ const CLOUD_ERR = {
   NOT_AVAILABLE: 'أحد المنتجات لم يعد متاحًا. حدّث الصفحة واختر منتجًا آخر.',
   OUT_OF_STOCK: 'الكمية المطلوبة غير متوفرة حاليًا. قلّل الكمية وجرّب مرة أخرى.',
   TRY_LATER: 'الطلبات كثيرة الآن. جرّب بعد قليل.',
+  NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وكمّل الطلب.',
   NOT_READY: 'استقبال الطلبات متوقف مؤقتًا. جرّب لاحقًا أو تواصل معنا على واتساب.'
 };
 const cloudOn = () => !!(CLOUD.url && CLOUD.key);
@@ -62,12 +63,14 @@ async function cloudSync() {
 /* returns {ok:true,...} | {ok:false,error} | {ok:false,network:true} */
 async function cloudSendOrder(o) {
   try {
-    const r = await fetch(CLOUD.url + '/rest/v1/rpc/' + CLOUD.orderRpc, {
+    const au = authUser();
+    if (!au) return { ok: false, error: 'NOT_LOGGED_IN' };
+    const r = await fetch(CLOUD.url + '/rest/v1/rpc/place_store_order_auth', {
       method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, cloudHeaders()),
       body: JSON.stringify({
-        customer_name: o.customer.name, phone: o.customer.phone, address: o.customer.address,
+        token: au.token, customer_name: o.customer.name, address: o.customer.address,
         city: o.customer.city || o.customer.gov, notes: o.customer.notes || '', payment_method: o.pay || 'cod',
-        governorate: o.customer.gov, store_order_no: String(o.no), shipping: Math.min(300, Number(o.ship || 0)),
+        governorate: o.customer.gov, store_order_no: String(o.no),
         items: o.items.map(i => ({ product_id: (DB.products.find(p => p.id === i.pid) || {}).cid || i.pid, size_ml: i.ml, qty: i.qty }))
       })
     });
@@ -83,5 +86,5 @@ async function cloudRpc(name, args) {
   } catch (e) { return { ok: false, network: true }; }
 }
 const _render1 = render;
-render = function () { _render1(); if (typeof lstInit === 'function') lstInit(); };
-window.addEventListener('load', () => { cloudSync(); });
+render = function () { _render1(); if (typeof lstInit === 'function') lstInit(); if (typeof aordInit === 'function') aordInit(); };
+window.addEventListener('load', () => { cloudSync(); if (typeof authCheck === 'function') authCheck(); });

@@ -227,6 +227,10 @@ function storeShell(parts) {
   else if (view === 'checkout') body = viewCheckout();
   else if (view === 'done') body = viewDone(parts[1]);
   else if (view === 'track') body = viewTrack();
+  else if (view === 'login') body = viewLogin();
+  else if (view === 'register') body = viewRegister();
+  else if (view === 'forgot') body = viewForgot();
+  else if (view === 'account') body = viewAccount();
   else if (view === 'returns') body = viewReturns();
   else if (view === 'admin') body = adminShell([]);
   else body = '<div class="empty">الصفحة غير موجودة · <a href="#/">الرئيسية</a></div>';
@@ -242,7 +246,7 @@ function headerHTML() {
     <nav>${nav.map(([h, k], i) => `<a href="${h}" class="${i === 0 && !UI.route ? 'on' : ''}">${t(k)}</a>`).join('')}</nav>
     <div class="hicons">
       <button onclick="toggleLang()" title="language">${isAr() ? 'EN' : 'ع'}</button>
-      <a href="#/track" style="color:inherit">${t('account')}</a>
+      <a href="${DB.live ? (typeof authUser === 'function' && authUser() ? '#/account' : '#/login') : '#/track'}" style="color:inherit">${t('account')}</a>
       <button class="cartbtn" onclick="go('#/cart')">${t('cart')} (<b id="cartCount">${cartCount()}</b>)</button>
     </div>
   </header>`;
