@@ -1,17 +1,20 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><script>window.__B="343118d9d0";(function(){
+<head><meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><script>window.__B="9e30b0c10e";(function(){
 try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}
-function show(j,hard){if(document.getElementById("upd"))return;var d=document.createElement("div");d.id="upd";d.setAttribute("dir","rtl");
+function show(j,hard,apk){if(document.getElementById("upd"))return;var d=document.createElement("div");d.id="upd";d.setAttribute("dir","rtl");
 var box='background:#14101a;border:1px solid #c9a227;color:#efe3c4;padding:18px;max-width:420px;width:100%;text-align:center;font-family:Cairo,sans-serif;font-size:15px;line-height:1.8';
 var bt='background:linear-gradient(135deg,#e8cf8f,#c9a227);color:#1a1308;border:0;padding:10px 22px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;margin:6px';
 var bg='background:none;color:#e8cf8f;border:1px solid #6b5a2a;padding:10px 22px;font-family:inherit;font-size:14px;cursor:pointer;margin:6px';
 d.style.cssText=hard?"position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(8,6,10,.97);display:flex;align-items:center;justify-content:center;padding:24px":"position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;display:flex;justify-content:center";
 d.innerHTML='<div style="'+box+'"><b style="color:#e8cf8f;font-size:17px">'+(hard?"تحديث مطلوب":"تحديث متاح")+'</b><div>'+(hard?"لازم تحدّث المتجر عشان تكمل.":"في نسخة جديدة من المتجر.")+'</div><button id="updgo" style="'+bt+'">حدّث الآن</button>'+(hard?"":'<button id="updlater" style="'+bg+'">لاحقًا</button>')+'</div>';
 document.body.appendChild(d);
-document.getElementById("updgo").onclick=function(){location.reload()};
+document.getElementById("updgo").onclick=function(){if(apk){try{window.MosuliAndroid.openUrl(apk)}catch(e){location.href=apk}}else location.reload()};
 var l=document.getElementById("updlater");if(l)l.onclick=function(){try{localStorage.setItem("__upd_dismiss",j.v)}catch(e){}d.remove()}}
 function chk(first){fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+if(j&&j.apk&&window.MosuliAndroid&&window.MosuliAndroid.getVersionCode){var cur=0;try{cur=Number(window.MosuliAndroid.getVersionCode())}catch(e){}
+if(cur&&cur<Number(j.apk.code)){var ar=Date.parse(j.apk.released||j.released||""),ag=(j.grace_days==null?10:j.grace_days)*86400000,ah=ar&&Date.now()>=ar+ag,ad="";try{ad=localStorage.getItem("__upd_dismiss")}catch(e){}
+if(ah||ad!=="apk"+j.apk.code){var go=function(){show({v:"apk"+j.apk.code},ah,j.apk.url)};if(document.body)go();else document.addEventListener("DOMContentLoaded",go)}return}}
 if(!j||!j.v||j.v===window.__B)return;
 if(first&&sessionStorage.getItem("__rl")!==j.v){sessionStorage.setItem("__rl",j.v);location.reload();return}
 var rel=Date.parse(j.released||""),g=(j.grace_days==null?10:j.grace_days)*86400000;
@@ -37,7 +40,7 @@ setInterval(function(){chk(false)},1800000);
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css?v=343118d9d0">
+<link rel="stylesheet" href="/styles.css?v=9e30b0c10e">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "مانسيرا ريد توباكو", "alternateName": "MANCERA RED TOBACCO", "description": "عطر تبغ وتوابل دافئ. الدار المنتجة للعطر الأصلي: مانسيرا. العائلة العطرية: شرقي (تبغي • توابلي). النوتات العليا: زعفران، قرفة، هيل. النوتات الوسطى: تبغ، عود. نوتات القاعدة: عنبر، فانيليا. الموسم الأنسب: شتاء. عدد الرشات المقترح: 2 إلى 3 رشات. ملاحظة: هذا المنتج محاكاة بجودة عالية جدًا وأعلى نسبة تطابق لعطر Mancera Red Tobacco من مانسيرا، وليس العطر الأصلي.", "brand": {"@type": "Brand", "name": "موصلي MOSULI"}, "url": "https://mosuli-store.github.io/p/23ab527bb.html", "category": "عطور", "image": "https://mosuli-store.github.io/img/23ab527bb.jpg?v=d7d08a2b", "offers": [{"@type": "Offer", "price": "250", "priceCurrency": "EGP", "shippingDetails": [{"@type": "OfferShippingDetails", "shippingRate": {"@type": "MonetaryAmount", "value": "20", "currency": "EGP"}, "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "EG"}}, {"@type": "OfferShippingDetails", "shippingRate": {"@type": "MonetaryAmount", "value": "0", "currency": "EGP"}, "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "EG"}, "eligibleTransactionVolume": {"@type": "PriceSpecification", "minPrice": "1000", "priceCurrency": "EGP"}}], "availability": "https://schema.org/InStock", "url": "https://mosuli-store.github.io/p/23ab527bb.html", "name": "مانسيرا ريد توباكو 50 مل"}, {"@type": "Offer", "price": "450", "priceCurrency": "EGP", "shippingDetails": [{"@type": "OfferShippingDetails", "shippingRate": {"@type": "MonetaryAmount", "value": "20", "currency": "EGP"}, "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "EG"}}, {"@type": "OfferShippingDetails", "shippingRate": {"@type": "MonetaryAmount", "value": "0", "currency": "EGP"}, "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "EG"}, "eligibleTransactionVolume": {"@type": "PriceSpecification", "minPrice": "1000", "priceCurrency": "EGP"}}], "availability": "https://schema.org/InStock", "url": "https://mosuli-store.github.io/p/23ab527bb.html", "name": "مانسيرا ريد توباكو 100 مل"}]}</script>
 </head>
 <body>
@@ -88,22 +91,22 @@ setInterval(function(){chk(false)},1800000);
     </div>
   </div><div class="pcard">
     
-    <div class="art"><a href="/p/63fd108be.html"><img src="/img/63fd108be.jpg?v=912bd055" alt="موغلر أليان" loading="lazy" width="200" height="330"></a></div>
+    <div class="art"><a href="/p/8ac683c36.html"><img src="/img/8ac683c36.jpg?v=dce32809" alt="موغلر أنجل" loading="lazy" width="200" height="330"></a></div>
     <div class="body">
-      <h3><a href="/p/63fd108be.html" style="color:inherit">موغلر أليان</a></h3>
-      <div class="en">MUGLER ALIEN</div>
-      <div class="fam">خشبي • زهري</div>
+      <h3><a href="/p/8ac683c36.html" style="color:inherit">موغلر أنجل</a></h3>
+      <div class="en">MUGLER ANGEL</div>
+      <div class="fam">حلو • جورميه</div>
       <div class="sizes"><span class="">50ml</span><span class="">100ml</span></div>
       <div class="obadge"><b>عرض الافتتاح</b><span>خصم ١٠٠ ج.م</span></div>
       <div class="price"><b>من 250 ج.م <s>350 ج.م</s></b><i>متوفر</i></div>
     </div>
   </div><div class="pcard">
     
-    <div class="art"><a href="/p/cd969beb2.html"><img src="/img/cd969beb2.jpg?v=9318ce8d" alt="ديور هيبنوتيك بويزن" loading="lazy" width="200" height="330"></a></div>
+    <div class="art"><a href="/p/63fd108be.html"><img src="/img/63fd108be.jpg?v=912bd055" alt="موغلر أليان" loading="lazy" width="200" height="330"></a></div>
     <div class="body">
-      <h3><a href="/p/cd969beb2.html" style="color:inherit">ديور هيبنوتيك بويزن</a></h3>
-      <div class="en">DIOR HYPNOTIC POISON</div>
-      <div class="fam">شرقي • فانيليا</div>
+      <h3><a href="/p/63fd108be.html" style="color:inherit">موغلر أليان</a></h3>
+      <div class="en">MUGLER ALIEN</div>
+      <div class="fam">خشبي • زهري</div>
       <div class="sizes"><span class="">50ml</span><span class="">100ml</span></div>
       <div class="obadge"><b>عرض الافتتاح</b><span>خصم ١٠٠ ج.م</span></div>
       <div class="price"><b>من 250 ج.م <s>350 ج.م</s></b><i>متوفر</i></div>
