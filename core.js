@@ -415,8 +415,7 @@ function descHtml(d) {
 }
 
 /* Grand-opening offer: regular prices are the user's rule (350 / 550). Offer price comes from the store. */
-const REG_PRICE = { 50: 350, 100: 550 };
-const regOf = v => REG_PRICE[v.ml] || 0;
+const regOf = v => v.reg || 0;
 const offerOn = v => regOf(v) > v.price;
 const arDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const offerBadge = v => offerOn(v) ? `<div class="obadge"><b>${isAr() ? 'عرض الافتتاح' : 'Opening offer'}</b><span>${isAr() ? 'خصم ' + arDigits(regOf(v) - v.price) + ' ج.م' : (regOf(v) - v.price) + ' EGP off'}</span></div>` : '';

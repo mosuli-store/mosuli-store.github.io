@@ -22,7 +22,7 @@ async function cloudGet(path) {
   return r.json();
 }
 function normGender(g) { const x = String(g || '').trim().toLowerCase(); if (/women|female|^f$|حريمي|نسائي|نساء/.test(x)) return 'women'; if (/men|male|^m$|رجالي|رجال/.test(x)) return 'men'; return 'unisex'; }
-const COLS = 'id,slug,name_ar,name_en,description_ar,price,size_ml,category,category_en,family,gender,reference,notes_top,notes_mid,notes_base,stock,in_stock,sort_order,aging_months';
+const COLS = 'id,slug,name_ar,name_en,description_ar,price,size_ml,category,category_en,family,gender,reference,notes_top,notes_mid,notes_base,stock,in_stock,sort_order,aging_months,regular_price';
 const splitNotes = s => String(s || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
 function cloudMapProducts(rows) {
   const by = {};
@@ -37,7 +37,7 @@ function cloudMapProducts(rows) {
       notes: { top: splitNotes(r.notes_top), heart: splitNotes(r.notes_mid), base: splitNotes(r.notes_base) },
       variants: [], _o: r.sort_order ?? i
     });
-    p.variants.push({ ml: Number(r.size_ml || 50), price: Number(r.price || 0), stock: r.in_stock === false ? 0 : Math.max(0, Number(r.stock || 0)) });
+    p.variants.push({ ml: Number(r.size_ml || 50), price: Number(r.price || 0), reg: r.regular_price == null ? 0 : Number(r.regular_price), stock: r.in_stock === false ? 0 : Math.max(0, Number(r.stock || 0)) });
   });
   const list = Object.values(by).sort((a, b) => a._o - b._o);
   list.forEach(p => p.variants.sort((a, b) => a.ml - b.ml));
