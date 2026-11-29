@@ -406,7 +406,8 @@ function sprayHiss() {
     removeEventListener('scroll', first, true);
     sndUnlock();
     const hb = document.querySelector('.hb');
-    if (hb && !hb._busy && sndOn()) { const r = hb.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && !(hb.contains(event && event.target))) setTimeout(() => heroSpray(), 120); }
+    if (hb && hb._busy && sndOn()) sprayHiss();
+    else if (hb && sndOn()) { const r = hb.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && !(hb.contains(event && event.target))) setTimeout(() => heroSpray(), 120); }
   };
   ['pointerdown', 'touchstart', 'click', 'keydown', 'wheel'].forEach(e => addEventListener(e, first, { capture: true, passive: true }));
   addEventListener('scroll', first, { capture: true, passive: true });
@@ -414,7 +415,6 @@ function sprayHiss() {
 
 let _mistRun = 0;
 function heroSpray() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const hb = document.querySelector('.hb'); if (!hb) return;
   const cv = hb.querySelector('canvas.mist'), pump = hb.querySelector('.pump'), svg = hb.querySelector('.hsvg');
   if (!cv || !svg || hb._busy) return; hb._busy = true;
