@@ -3,7 +3,7 @@
 
 function viewHome() {
   const s = DB.settings;
-  const best = DB.products.filter(p => p.active).slice(0, 4);
+  const best = DB.products.filter(p => p.active);
   return `
   <div class="hero pat">
     <div>
@@ -19,10 +19,7 @@ function viewHome() {
     <div><b>${t('trust1')}</b>${t('trust1s')}</div><div><b>${t('trust2')}</b>${t('trust2s')}</div>
     <div><b>${t('trust3')}</b>${t('trust3s')}</div><div><b>${t('trust4')}</b>${t('trust4s')}</div>
   </div>
-  <section>
-    <div class="sechead"><div><h2>${t('collection')}</h2><div class="sub">${t('collectionSub')}</div></div><a href="#/shop">${t('allProducts')} ←</a></div>
-    <div class="grid">${best.map(productCard).join('')}</div>
-  </section>
+  ${homeSections(best)}
   <section style="padding-top:0">
     <div class="sechead"><div><h2>${t('whyTitle')}</h2><div class="sub">${t('whySub')}</div></div></div>
     <div class="why">
@@ -41,26 +38,53 @@ function viewHome() {
   </section>`;
 }
 
-function viewShop() {
+function homeSections(all) {
+  const secs = [['men', t('men')], ['women', t('women')], ['unisex', t('unisex')]];
+  let html = '';
+  secs.forEach(([g, label]) => {
+    const l = all.filter(p => p.gender === g);
+    if (!l.length) return;
+    html += `<section><div class="sechead"><div><h2>${label}</h2><div class="sub">${l.length} ${isAr() ? 'عطر' : 'perfumes'}</div></div><a href="#/shop?g=${g}">${isAr() ? 'كل ' + label : 'All ' + label} ←</a></div>
+    <div class="grid">${l.slice(0, 4).map(productCard).join('')}</div></section>`;
+  });
+  return html || `<section><div class="sechead"><div><h2>${t('collection')}</h2></div><a href="#/shop">${t('allProducts')} ←</a></div><div class="grid">${all.slice(0, 4).map(productCard).join('')}</div></section>`;
+}
+
+const PAGE = 24;
+function shopFiltered() {
   const q = new URLSearchParams((location.hash.split('?')[1] || ''));
   const g = q.get('g') || ''; const sort = q.get('sort') || 'new';
   let list = DB.products.filter(p => p.active);
-  if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => p.gender === g || p.gender === 'unisex');
+  if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => p.gender === g);
+  const term = (UI.q || '').trim().toLowerCase();
+  if (term) list = list.filter(p => [p.ar, p.en, p.ref, p.famAr, p.famEn].join(' ').toLowerCase().includes(term));
   if (sort === 'low') list = list.slice().sort((a, b) => minPrice(a) - minPrice(b));
   if (sort === 'high') list = list.slice().sort((a, b) => minPrice(b) - minPrice(a));
   if (sort === 'best') list = list.slice().sort((a, b) => (b.badgeAr === 'الأكثر مبيعًا') - (a.badgeAr === 'الأكثر مبيعًا'));
-  const chip = (val, label) => `<a class="chip ${g === val ? 'on' : ''}" href="#/shop${val ? '?g=' + val : ''}">${label}</a>`;
+  return list;
+}
+function shopListHTML() {
+  const list = shopFiltered(); const n = UI.limit || PAGE;
+  const more = list.length > n ? `<div style="text-align:center;margin:24px 0"><button class="btn ghost" onclick="showMore()">${isAr() ? 'عرض المزيد' : 'Show more'} (${list.length - n})</button></div>` : '';
+  return `<div class="grid">${list.slice(0, n).map(productCard).join('') || '<div class="empty">' + (isAr() ? 'لا يوجد منتجات مطابقة' : 'No products found') + '</div>'}</div>${more}`;
+}
+function showMore() { UI.limit = (UI.limit || PAGE) + PAGE; const el = $('#plist'); if (el) { el.innerHTML = shopListHTML(); lazyImages(); } }
+function onSearch(v) { UI.q = v; UI.limit = PAGE; const el = $('#plist'); if (el) { el.innerHTML = shopListHTML(); lazyImages(); } }
+
+function viewShop() {
+  const q = new URLSearchParams((location.hash.split('?')[1] || ''));
+  const g = q.get('g') || ''; const sort = q.get('sort') || 'new';
+  const key = g + '|' + sort; if (UI.shopKey !== key) { UI.shopKey = key; UI.limit = PAGE; }
+  const chip = (val, label) => `<a class="chip ${g === val ? 'on' : ''}" href="#/shop?${val ? 'g=' + val + '&' : ''}sort=${sort}">${label}</a>`;
+  const sc = (val, label) => `<a class="chip ${sort === val ? 'on' : ''}" href="#/shop?${g ? 'g=' + g + '&' : ''}sort=${val}">${label}</a>`;
   return `
   <div class="wrap" style="padding-top:26px">
     <div class="sechead"><div><h2>${t('shopTitle')}</h2><div class="sub">${t('shopSub')}</div></div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <a class="chip ${sort === 'new' ? 'on' : ''}" href="#/shop?sort=new">${t('sortNew')}</a>
-        <a class="chip ${sort === 'low' ? 'on' : ''}" href="#/shop?sort=low">${t('sortLow')}</a>
-        <a class="chip ${sort === 'high' ? 'on' : ''}" href="#/shop?sort=high">${t('sortHigh')}</a>
-      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${sc('new', t('sortNew'))}${sc('low', t('sortLow'))}${sc('high', t('sortHigh'))}</div>
     </div>
-    <div class="filters">${chip('', t('filterAll'))}${chip('men', t('men'))}${chip('women', t('women'))}${chip('unisex', t('unisex'))}</div>
-    <div class="grid">${list.map(productCard).join('') || '<div class="empty">لا يوجد منتجات</div>'}</div>
+    <div class="filters">${chip('', t('filterAll'))}${chip('men', t('men'))}${chip('women', t('women'))}${chip('unisex', t('unisex'))}
+      <input class="sbox" type="search" placeholder="${isAr() ? 'ابحث عن عطر…' : 'Search…'}" value="${esc(UI.q || '')}" oninput="onSearch(this.value)" aria-label="${t('search')}"></div>
+    <div id="plist">${shopListHTML()}</div>
     <div style="height:40px"></div>
   </div>`;
 }
@@ -70,17 +94,18 @@ function viewProduct(id) {
   if (!p) return '<div class="empty">المنتج غير موجود · <a href="#/shop">المتجر</a></div>';
   const sel = UI.size[p.id] ?? (p.variants.find(v => v.stock > 0) || p.variants[0]).ml;
   const v = p.variants.find(x => x.ml === sel) || p.variants[0];
-  const related = DB.products.filter(x => x.id !== p.id).slice(0, 3);
+  const related = DB.products.filter(x => x.id !== p.id).sort((a, b) => (b.gender === p.gender) - (a.gender === p.gender)).slice(0, 4);
   return `
   <div class="crumb"><a href="#/">${t('home')}</a> / <a href="#/shop">${t('shop')}</a> / ${esc(pname(p))}</div>
   <div class="pdp">
-    <div class="gallery">${bottle(p.c, 300, 480)}</div>
+    <div class="gallery">${pimg(p, 300, 480)}</div>
     <div>
       <h1>${esc(pname(p))}</h1>
       <div class="en">${esc(p.en)} · EAU DE PARFUM</div>
       <div class="rate"><span class="stars">★★★★★</span><span>4.8 (86)</span><span>·</span><span style="color:${totalStock(p) ? 'var(--ok)' : 'var(--bad)'}">${totalStock(p) ? t('available') : t('out')}</span></div>
       <div class="prices"><b>${nf(v.price)} ${cur()}</b>${v.ml === 50 ? `<s>${nf(Math.round(v.price * 1.16))} ${cur()}</s>` : ''}</div>
       <div style="font-size:12px;color:var(--mut);margin-bottom:14px">${esc(p.descAr)}</div>
+      ${p.ref ? `<div class="refl" style="font-size:13px">${isAr() ? 'المرجع' : 'Reference'}: <b>${esc(p.ref)}</b></div>` : ''}${p.aging ? `<div class="refl" style="font-size:13px">${esc(agingText(p.aging))}</div>` : ''}
       <div style="font-size:11.5px;color:var(--mut);margin-bottom:6px">${t('size')}</div>
       <div class="opt">${p.variants.map(x => `<button class="${x.ml === sel ? 'on' : ''}" ${x.stock ? '' : 'disabled'} onclick="pickSize('${p.id}',${x.ml})">${x.ml}ml<b>${nf(x.price)} ${cur()}</b></button>`).join('')}</div>
       <div class="row2">
@@ -123,7 +148,7 @@ function viewCart() {
         ${items.length ? items.map((i, idx) => {
           const p = DB.products.find(x => x.id === i.pid); const v = p && p.variants.find(x => x.ml === i.ml);
           return `<div class="line">
-            <div class="thumb">${bottle(p.c, 50, 70)}</div>
+            <div class="thumb">${pimg(p, 50, 70)}</div>
             <div class="meta"><b>${esc(pname(p))}</b><small>${i.ml}ml · ${nf(v.price)} ${cur()}</small>
               <div class="row2" style="margin-top:8px">
                 <div class="qty" style="width:104px;padding:5px 10px"><button onclick="setQty(${idx},${i.qty - 1})">−</button><b>${i.qty}</b><button onclick="setQty(${idx},${i.qty + 1})">+</button></div>

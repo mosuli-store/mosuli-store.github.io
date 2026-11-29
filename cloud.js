@@ -21,6 +21,8 @@ async function cloudGet(path) {
   if (!r.ok) throw new Error(path + ' ' + r.status);
   return r.json();
 }
+function normGender(g) { const x = String(g || '').trim().toLowerCase(); if (/women|female|^f$|حريمي|نسائي|نساء/.test(x)) return 'women'; if (/men|male|^m$|رجالي|رجال/.test(x)) return 'men'; return 'unisex'; }
+const COLS = 'id,slug,name_ar,name_en,description_ar,price,size_ml,category,category_en,family,gender,reference,notes_top,notes_mid,notes_base,stock,in_stock,sort_order,aging_months';
 const splitNotes = s => String(s || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
 function cloudMapProducts(rows) {
   const by = {};
@@ -29,8 +31,8 @@ function cloudMapProducts(rows) {
     const p = by[k] || (by[k] = {
       id: String(k), cid: r.id, ar: r.name_ar || '', en: (r.name_en || r.name_ar || '').toUpperCase(),
       famAr: r.family || r.category || '', famEn: r.category_en || r.family || r.category || '',
-      gender: r.gender || 'unisex', badgeAr: '', badgeEn: '', c: '#3d2412', ref: r.reference || '', active: true,
-      descAr: r.description_ar || '', image: r.image_url || '',
+      gender: normGender(r.gender), badgeAr: '', badgeEn: '', c: '#3d2412', ref: r.reference || '', active: true,
+      descAr: r.description_ar || '', aging: Number(r.aging_months || 0),
       notes: { top: splitNotes(r.notes_top), heart: splitNotes(r.notes_mid), base: splitNotes(r.notes_base) },
       variants: [], _o: r.sort_order ?? i
     });
@@ -43,11 +45,12 @@ function cloudMapProducts(rows) {
 async function cloudSync() {
   if (!cloudOn()) return;
   try {
-    const rows = await cloudGet(CLOUD.view + '?select=*');
+    let rows; try { rows = await cloudGet(CLOUD.view + '?select=' + COLS); } catch (e) { rows = await cloudGet(CLOUD.view + '?select=*'); rows.forEach(r => delete r.image_url); }
     if (Array.isArray(rows) && rows.length) {
       DB.products = cloudMapProducts(rows); DB.live = true; DB.settings.demo = false; DB.cart.coupon = null;
       DB.cart.items = DB.cart.items.filter(i => DB.products.some(p => p.id === i.pid && p.variants.some(v => v.ml === i.ml)));
     } else { DB.live = false; }
+    try { const m = await (await fetch('/img/manifest.json', { cache: 'no-cache' })).json(); DB.products.forEach(p => { if (m[p.id]) IMG[p.cid] = '/' + m[p.id]; }); } catch (e) { }
     try {
       const s = (await cloudGet(CLOUD.settingsView + '?select=*&limit=1'))[0];
       if (s && s.whatsapp) DB.settings.wa = s.whatsapp;

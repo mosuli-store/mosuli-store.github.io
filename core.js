@@ -110,14 +110,14 @@ const I18N = {
     heroNote: 'تركيز ٣٠٪ • تعبئة يدوية • دفعة محدودة',
     trust1: 'الدفع عند الاستلام', trust1s: 'تدفع لما يوصلك', trust2: 'توصيل ٢-٤ أيام', trust2s: 'لكل محافظات مصر',
     trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استبدال ١٤ يوم', trust4s: 'لو العطر مش مناسب',
-    collection: 'المجموعة', collectionSub: 'خمس عطور، كل واحدة بحكاية', allProducts: 'كل العطور',
+    collection: 'المجموعة', collectionSub: 'اختياراتنا من كل قسم', allProducts: 'كل العطور',
     whyTitle: 'لماذا موصلي', whySub: 'مش مجرد عطر في زجاجة',
     why1: 'تعبئة طازجة', why1p: 'بنخلط ونعبّي بعد الطلب، عشان الرايحة توصل بأعلى ثبات.',
     why2: 'تركيز ٣٠٪', why2p: 'زيوت عطرية خام عالية التركيز، بثبات من ٦ لـ ٨ ساعات على البشرة.',
     why3: 'تختار مقاسك', why3p: '٣٠ و٥٠ و١٠٠ مل، مع تجربة صغيرة تقدر تضيفها مع أي طلب.',
     reviews: 'كلام العملاء', reviewsSub: '٤.٨ من ٥ — ٢١٤ تقييم',
-    shopTitle: 'كل العطور', shopSub: 'خمس تركيبات، تعبئة طازجة',
-    filterAll: 'الكل', men: 'رجالي', women: 'نسائي', unisex: 'للجنسين', sort: 'ترتيب',
+    shopTitle: 'كل العطور', shopSub: 'تعبئة طازجة، تركيز عالٍ',
+    filterAll: 'الكل', men: 'رجالي', women: 'حريمي', unisex: 'للجنسين', sort: 'ترتيب',
     sortNew: 'الأحدث', sortLow: 'الأرخص', sortHigh: 'الأغلى',
     from: 'من', available: 'متاح', out: 'نفد',
     size: 'الحجم', qty: 'الكمية', addCart: 'أضف للسلة', added: 'تمت الإضافة للسلة',
@@ -149,13 +149,13 @@ const I18N = {
     heroNote: '30% concentration • hand filled • limited batch',
     trust1: 'Cash on delivery', trust1s: 'Pay when it arrives', trust2: '2-4 day delivery', trust2s: 'All over Egypt',
     trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day exchange', trust4s: 'If it is not for you',
-    collection: 'The collection', collectionSub: 'Five scents, each with a story', allProducts: 'All perfumes',
+    collection: 'The collection', collectionSub: 'Our picks from every section', allProducts: 'All perfumes',
     whyTitle: 'Why MOSULI', whySub: 'More than a bottle',
     why1: 'Freshly filled', why1p: 'We blend and fill after your order so it arrives at full strength.',
     why2: '30% concentration', why2p: 'High-concentration raw oils, 6-8 hours on skin.',
     why3: 'Your size', why3p: '30, 50 and 100 ml, plus a small tester with any order.',
     reviews: 'Customer words', reviewsSub: '4.8 of 5 — 214 reviews',
-    shopTitle: 'All perfumes', shopSub: 'Five blends, freshly filled',
+    shopTitle: 'All perfumes', shopSub: 'Freshly filled, high concentration',
     filterAll: 'All', men: 'Men', women: 'Women', unisex: 'Unisex', sort: 'Sort',
     sortNew: 'Newest', sortLow: 'Price up', sortHigh: 'Price down',
     from: 'from', available: 'In stock', out: 'Sold out',
@@ -199,7 +199,7 @@ function go(hash) { if (location.hash === hash) render(); else location.hash = h
 
 function parseRoute() {
   const h = location.hash.replace(/^#/, '') || '/';
-  return h.split('/').filter(Boolean);
+  return h.split('?')[0].split('/').filter(Boolean);
 }
 
 function render() {
@@ -255,7 +255,7 @@ function footerHTML() {
     <div><div class="brand"><b>موصلي</b><span>MOSULI</span></div>
       <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعبئة طازجة، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Freshly filled, shipped across Egypt.'}</p>
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
-    <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
+    <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
     <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a>${isAr() ? 'الاستبدال والاسترجاع' : 'Returns'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
     <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a></div>
   </footer>
@@ -330,15 +330,54 @@ function bottle(c, w = 150, h = 250) {
 const minPrice = p => Math.min(...p.variants.map(v => v.price));
 const totalStock = p => p.variants.reduce((s, v) => s + v.stock, 0);
 
+const IMG = {};
+function agingText(m) {
+  m = Number(m || 0); if (!m) return '';
+  if (!isAr()) return 'Aged ' + m + (m === 1 ? ' month' : ' months');
+  if (m === 1) return 'معتّق شهر';
+  if (m === 2) return 'معتّق شهرين';
+  if (m <= 10) return 'معتّق ' + m + ' أشهر';
+  return 'معتّق ' + m + ' شهرًا';
+}
+/* product picture: real photo (lazy loaded) when live, else the bottle drawing */
+function pimg(p, w, h) {
+  if (!DB.live || !p.cid) return bottle(p.c, w, h);
+  const u = IMG[p.cid];
+  if (u) return `<img src="${esc(u)}" alt="${esc(p.ar)}" loading="lazy" decoding="async">`;
+  if (u === '') return bottle(p.c, w, h);
+  return `<span class="pimg" data-cid="${esc(p.cid)}">${bottle(p.c, w, h)}</span>`;
+}
+let _imgObs, _imgQ = [], _imgBusy = 0;
+function imgPump() {
+  while (_imgBusy < 3 && _imgQ.length) {
+    const el = _imgQ.shift(); const cid = el.dataset.cid; _imgBusy++;
+    (IMG[cid] !== undefined ? Promise.resolve(IMG[cid]) : cloudGet(CLOUD.view + '?select=image_url&id=eq.' + encodeURIComponent(cid) + '&limit=1').then(r => (r[0] && r[0].image_url) || '').catch(() => ''))
+      .then(u => { IMG[cid] = u; if (u && el.isConnected) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { if (el.isConnected) el.replaceChildren(im); }; im.src = u; } })
+      .finally(() => { _imgBusy--; imgPump(); });
+  }
+}
+function lazyImages() {
+  const els = $$('.pimg[data-cid]');
+  if (!els.length) return;
+  if (!('IntersectionObserver' in window)) { els.forEach(e => { _imgQ.push(e); }); imgPump(); return; }
+  _imgObs = _imgObs || new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { _imgObs.unobserve(en.target); _imgQ.push(en.target); imgPump(); } }), { rootMargin: '300px' });
+  els.forEach(e => _imgObs.observe(e));
+}
+const _render0 = render;
+render = function () { _render0(); lazyImages(); };
+
 function productCard(p) {
   const badge = isAr() ? p.badgeAr : p.badgeEn;
+  const ag = agingText(p.aging);
   return `<div class="pcard">
     ${badge ? `<div class="badge">${esc(badge)}</div>` : ''}
-    <div class="art" onclick="go('#/p/${p.id}')">${bottle(p.c)}</div>
+    <div class="art" onclick="go('#/p/${p.id}')">${pimg(p)}</div>
     <div class="body">
       <h3 onclick="go('#/p/${p.id}')">${esc(pname(p))}</h3>
       <div class="en">${esc(isAr() ? p.en : p.ar)}</div>
       <div class="fam">${esc(pfam(p))}</div>
+      ${p.ref ? `<div class="refl">${isAr() ? 'المرجع' : 'Reference'}: ${esc(p.ref)}</div>` : ''}
+      ${ag ? `<div class="refl">${esc(ag)}</div>` : ''}
       <div class="sizes">${p.variants.map(v => `<span class="${v.stock ? '' : 'out'}">${v.ml}ml</span>`).join('')}</div>
       <div class="price"><b>${t('from')} ${nf(minPrice(p))} ${cur()}</b><i>${totalStock(p) ? t('available') : t('out')}</i></div>
     </div>
