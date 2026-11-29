@@ -1,0 +1,346 @@
+'use strict';
+/* ===== MOSULI store — core: data, storage, i18n, router, shell ===== */
+const LS_KEY = 'mosuli_store_v1';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = n => Number(n || 0).toLocaleString('en-US');
+const uid = () => Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-4);
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const dateAr = ts => new Date(ts).toLocaleDateString('ar-EG', { day: '2-digit', month: 'short' });
+const timeAr = ts => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+const GOVS = [
+  ['القاهرة', 60], ['الجيزة', 60], ['القليوبية', 65], ['الإسكندرية', 70], ['الدقهلية', 75],
+  ['الشرقية', 75], ['الغربية', 75], ['المنوفية', 75], ['البحيرة', 75], ['كفر الشيخ', 80],
+  ['دمياط', 80], ['بورسعيد', 80], ['الإسماعيلية', 80], ['السويس', 80], ['الفيوم', 85],
+  ['بني سويف', 85], ['المنيا', 85], ['أسيوط', 90], ['سوهاج', 90], ['قنا', 95],
+  ['الأقصر', 95], ['أسوان', 100], ['البحر الأحمر', 110], ['مطروح', 110], ['شمال سيناء', 120],
+  ['جنوب سيناء', 120], ['الوادي الجديد', 120]
+];
+
+const PERMS = ['orders', 'products', 'coupons', 'shipping', 'customers', 'reports', 'team', 'settings'];
+
+function seed() {
+  return {
+    settings: {
+      name: 'MOSULI', nameAr: 'موصلي', wa: '201000000000', freeShip: 1500, currency: 'ج.م',
+      demo: true, hero: { kicker: 'مجموعة ٢٠٢٦', title: 'عِطرٌ يُروى كما تُروى الحكايات', sub: 'زيوت عطرية مركّزة مستوحاة من عبَق بغداد العباسية: عنبر، مسك، زعفران، وخشب الصندل. تُعبّأ لك طازجة بعد الطلب، وتوصلك لباب البيت.' }
+    },
+    products: [
+      { id: 'p1', ar: 'عنبر بغداد', en: 'AMBER OF BAGHDAD', famAr: 'شرقي • دافئ', famEn: 'Oriental • Warm', gender: 'unisex', badgeAr: 'الأكثر مبيعًا', badgeEn: 'Bestseller', c: '#4a2d12', ref: 'خمرة', active: true,
+        descAr: 'عنبر دافئ يفتح على القرفة والبرغموت، وينتهي بمسك وخشب الصندل. عطر مسائي بثبات طويل.',
+        notes: { top: ['قرفة', 'جوزة الطيب', 'برغموت'], heart: ['تمر', 'برالين', 'زهر العسل'], base: ['عنبر', 'مسك', 'خشب الصندل', 'فانيلا'] },
+        variants: [{ ml: 30, price: 320, stock: 14 }, { ml: 50, price: 450, stock: 9 }, { ml: 100, price: 720, stock: 4 }] },
+      { id: 'p2', ar: 'نسيم الرصافة', en: 'BREEZE OF RUSAFА', famAr: 'خشبي • منعش', famEn: 'Woody • Fresh', gender: 'men', badgeAr: '', badgeEn: '', c: '#1c2b33', ref: 'سوفاج', active: true,
+        descAr: 'برغموت وفلفل أسود على قلب من اللافندر، بقاعدة من Ambroxan وخشب الأرز. عطر نهاري نظيف.',
+        notes: { top: ['برغموت', 'فلفل أسود'], heart: ['لافندر', 'يانسون'], base: ['Ambroxan', 'خشب الأرز', 'لبان'] },
+        variants: [{ ml: 30, price: 300, stock: 11 }, { ml: 50, price: 420, stock: 6 }, { ml: 100, price: 690, stock: 0 }] },
+      { id: 'p3', ar: 'زعفران دار السلام', en: 'SAFFRON OF DAR AS-SALAM', famAr: 'شرقي • توابلي', famEn: 'Oriental • Spicy', gender: 'men', badgeAr: 'جديد', badgeEn: 'New', c: '#3d2412', ref: 'وان مليون', active: true,
+        descAr: 'زعفران وقرفة فوق قلب من الورد الدمشقي، وقاعدة عنبرية حلوة. حضور قوي للمناسبات.',
+        notes: { top: ['زعفران', 'قرفة', 'جريب فروت'], heart: ['ورد دمشقي', 'ياسمين'], base: ['عنبر', 'جلد', 'باتشولي'] },
+        variants: [{ ml: 30, price: 290, stock: 8 }, { ml: 50, price: 410, stock: 12 }, { ml: 100, price: 670, stock: 3 }] },
+      { id: 'p4', ar: 'ليل الكرخ', en: 'NIGHT OF KARKH', famAr: 'خشبي • حمضي', famEn: 'Woody • Citrus', gender: 'men', badgeAr: '', badgeEn: '', c: '#152a3a', ref: 'بلو دي شانيل', active: true,
+        descAr: 'ليمون وبرغموت على قلب من الزنجبيل، بقاعدة من خشب الصندل والعنبر. أنيق وهادئ.',
+        notes: { top: ['ليمون', 'برغموت', 'نعناع'], heart: ['زنجبيل', 'ياسمين'], base: ['خشب الصندل', 'عنبر', 'مسك'] },
+        variants: [{ ml: 30, price: 310, stock: 5 }, { ml: 50, price: 430, stock: 7 }, { ml: 100, price: 700, stock: 2 }] },
+      { id: 'p5', ar: 'عود الموصل', en: 'OUD OF MOSUL', famAr: 'عودي • عنبري', famEn: 'Oud • Amber', gender: 'unisex', badgeAr: '', badgeEn: '', c: '#33202b', ref: 'ديور أوم إنتنس', active: true,
+        descAr: 'عود كمبودي وورد على قاعدة عنبر ومسك. عطر شتوي كثيف، يكفي منه رشتان.',
+        notes: { top: ['ورد', 'فلفل وردي'], heart: ['عود كمبودي', 'باتشولي'], base: ['عنبر', 'مسك', 'فانيلا'] },
+        variants: [{ ml: 30, price: 330, stock: 6 }, { ml: 50, price: 470, stock: 5 }, { ml: 100, price: 760, stock: 1 }] }
+    ],
+    coupons: [
+      { code: 'MOSULI10', type: 'percent', value: 10, min: 0, active: true },
+      { code: 'WELCOME50', type: 'fixed', value: 50, min: 800, active: true }
+    ],
+    shipping: GOVS.map(([g, f]) => ({ gov: g, fee: f, active: true })),
+    team: [
+      { id: 'u1', name: 'مالك المتجر', email: 'owner@example.com', role: 'owner', perms: PERMS.slice(), active: true },
+      { id: 'u2', name: 'مساعد المتجر', email: 'helper@example.com', role: 'helper', perms: ['orders', 'products'], active: true }
+    ],
+    orders: [],
+    cart: { items: [], coupon: null, gov: 'القاهرة', pay: 'cod' },
+    counter: 1042
+  };
+}
+
+let DB = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const d = JSON.parse(raw); d.cart = d.cart || { items: [], coupon: null }; d.cart.gov = d.cart.gov || 'القاهرة'; d.cart.pay = d.cart.pay || 'cod'; d.cart.items = d.cart.items || []; return d; }
+  } catch (e) { console.warn('load failed', e); }
+  const d = seed();
+  seedOrders(d);
+  localStorage.setItem(LS_KEY, JSON.stringify(d));
+  return d;
+}
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) { console.warn(e); } }
+function resetDB() { localStorage.removeItem(LS_KEY); DB = load(); }
+
+function seedOrders(d) {
+  const mk = (i, name, phone, gov, items, pay, status, daysAgo) => {
+    const ts = Date.now() - daysAgo * 864e5 - i * 36e5;
+    const lines = items.map(([pid, ml, qty]) => {
+      const p = d.products.find(x => x.id === pid); const v = p.variants.find(x => x.ml === ml);
+      return { pid, ml, qty, price: v.price, name: p.ar };
+    });
+    const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
+    const ship = (d.shipping.find(s => s.gov === gov) || { fee: 80 }).fee;
+    const no = 1038 + i;
+    return { id: 'seed' + i, no: String(no), ts, customer: { name, phone, gov, city: '', address: '—', notes: '' }, items: lines, subtotal, discount: 0, ship, total: subtotal + ship, pay, status, history: [{ status, ts }] };
+  };
+  d.orders = [
+    mk(0, 'منة الله سامي', '01001234567', 'القاهرة', [['p1', 50, 1], ['p2', 30, 1]], 'cod', 'new', 0),
+    mk(1, 'أحمد عبد الله', '01112223344', 'الإسكندرية', [['p4', 100, 1]], 'cod', 'shipped', 1),
+    mk(2, 'كريم مصطفى', '01223334455', 'المنصورة'.replace('المنصورة', 'الدقهلية'), [['p3', 50, 1]], 'instapay', 'delivered', 2),
+    mk(3, 'سارة إبراهيم', '01098765432', 'الجيزة', [['p1', 30, 2]], 'cod', 'confirmed', 1),
+    mk(4, 'يوسف حسن', '01555667788', 'الغربية', [['p5', 50, 1]], 'vodafone', 'preparing', 0)
+  ];
+  d.counter = 1042;
+}
+
+/* ===== i18n (storefront) ===== */
+const I18N = {
+  ar: {
+    shop: 'المتجر', collections: 'المجموعات', best: 'الأكثر مبيعًا', about: 'عن موصلي', faq: 'الأسئلة', contact: 'تواصل',
+    search: 'بحث', account: 'حسابي', cart: 'السلة', home: 'الرئيسية',
+    discover: 'اكتشف المجموعة', bestBtn: 'الأكثر مبيعًا',
+    heroNote: 'تركيز ٣٠٪ • تعبئة يدوية • دفعة محدودة',
+    trust1: 'الدفع عند الاستلام', trust1s: 'تدفع لما يوصلك', trust2: 'توصيل ٢-٤ أيام', trust2s: 'لكل محافظات مصر',
+    trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استبدال ١٤ يوم', trust4s: 'لو العطر مش مناسب',
+    collection: 'المجموعة', collectionSub: 'خمس عطور، كل واحدة بحكاية', allProducts: 'كل العطور',
+    whyTitle: 'لماذا موصلي', whySub: 'مش مجرد عطر في زجاجة',
+    why1: 'تعبئة طازجة', why1p: 'بنخلط ونعبّي بعد الطلب، عشان الرايحة توصل بأعلى ثبات.',
+    why2: 'تركيز ٣٠٪', why2p: 'زيوت عطرية خام عالية التركيز، بثبات من ٦ لـ ٨ ساعات على البشرة.',
+    why3: 'تختار مقاسك', why3p: '٣٠ و٥٠ و١٠٠ مل، مع تجربة صغيرة تقدر تضيفها مع أي طلب.',
+    reviews: 'كلام العملاء', reviewsSub: '٤.٨ من ٥ — ٢١٤ تقييم',
+    shopTitle: 'كل العطور', shopSub: 'خمس تركيبات، تعبئة طازجة',
+    filterAll: 'الكل', men: 'رجالي', women: 'نسائي', unisex: 'للجنسين', sort: 'ترتيب',
+    sortNew: 'الأحدث', sortLow: 'الأرخص', sortHigh: 'الأغلى',
+    from: 'من', available: 'متاح', out: 'نفد',
+    size: 'الحجم', qty: 'الكمية', addCart: 'أضف للسلة', added: 'تمت الإضافة للسلة',
+    codNote: 'الدفع عند الاستلام متاح · التوصيل ٢-٤ أيام عمل · شحن مجاني فوق {n} ج.م',
+    top: 'المقدمة', heart: 'القلب', base: 'القاعدة',
+    acc1: 'التركيز والثبات', acc1v: '٣٠٪ · ٦-٨ ساعات', acc2: 'المكونات', acc2v: 'زيوت عطرية، كحول عطري',
+    acc3: 'الشحن والاستبدال', acc3v: '٢-٤ أيام · ١٤ يوم', related: 'ممكن يعجبك كمان',
+    cartTitle: 'السلة', emptyCart: 'السلة فاضية', continue: 'أكمل التسوق', coupon: 'كود خصم', apply: 'تطبيق',
+    subtotal: 'المجموع', discount: 'الخصم', ship: 'الشحن', total: 'الإجمالي', checkout: 'إتمام الطلب',
+    freeShip: 'شحن مجاني', addMore: 'أضف {n} ج.م للشحن المجاني', couponBad: 'الكود غير صالح أو أقل من الحد الأدنى',
+    couponOk: 'تم تطبيق الكود', checkoutTitle: 'إتمام الطلب', contactInfo: 'بيانات التوصيل',
+    name: 'الاسم بالكامل', phone: 'رقم الموبايل', gov: 'المحافظة', city: 'المدينة / الحي', address: 'العنوان بالتفصيل', notes: 'ملاحظات (اختياري)',
+    payTitle: 'طريقة الدفع', payCod: 'الدفع عند الاستلام', payCodS: 'تدفع للمندوب كاش أو بالكارت عند التسليم',
+    payWallet: 'فودافون كاش / إنستاباي', payWalletS: 'تحوّل المبلغ وتأكد الطلب على واتساب',
+    payBank: 'تحويل بنكي', payBankS: 'ترفع صورة الإيصال بعد الطلب',
+    placeOrder: 'تأكيد الطلب', confirmNote: 'هنكلمك على واتساب لتأكيد الطلب قبل الشحن',
+    required: 'مطلوب', badPhone: 'اكتب رقم موبايل مصري صحيح (١١ رقم يبدأ ب 01)',
+    doneTitle: 'تم تسجيل طلبك', doneSub: 'طلبك رقم {no}. هنكلمك على واتساب لتأكيده قبل الشحن.',
+    orderNo: 'رقم الطلب', payMethod: 'طريقة الدفع', status: 'الحالة', items: 'المنتجات',
+    trackTitle: 'تتبع طلبك', trackSub: 'اكتب رقم الموبايل اللي طلبت بيه', track: 'اعرض طلباتي',
+    noOrders: 'مفيش طلبات بالرقم ده', myOrders: 'طلباتي',
+    stNew: 'جديد', stConfirmed: 'مؤكد', stPreparing: 'قيد التجهيز', stShipped: 'تم الشحن', stDelivered: 'تم التسليم', stCancelled: 'ملغي', stReturned: 'مرتجع',
+    waConfirm: 'أكد الطلب على واتساب', print: 'طباعة الفاتورة', back: 'رجوع'
+  },
+  en: {
+    shop: 'Shop', collections: 'Collections', best: 'Bestsellers', about: 'About', faq: 'FAQ', contact: 'Contact',
+    search: 'Search', account: 'Account', cart: 'Cart', home: 'Home',
+    discover: 'Discover the collection', bestBtn: 'Bestsellers',
+    heroNote: '30% concentration • hand filled • limited batch',
+    trust1: 'Cash on delivery', trust1s: 'Pay when it arrives', trust2: '2-4 day delivery', trust2s: 'All over Egypt',
+    trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day exchange', trust4s: 'If it is not for you',
+    collection: 'The collection', collectionSub: 'Five scents, each with a story', allProducts: 'All perfumes',
+    whyTitle: 'Why MOSULI', whySub: 'More than a bottle',
+    why1: 'Freshly filled', why1p: 'We blend and fill after your order so it arrives at full strength.',
+    why2: '30% concentration', why2p: 'High-concentration raw oils, 6-8 hours on skin.',
+    why3: 'Your size', why3p: '30, 50 and 100 ml, plus a small tester with any order.',
+    reviews: 'Customer words', reviewsSub: '4.8 of 5 — 214 reviews',
+    shopTitle: 'All perfumes', shopSub: 'Five blends, freshly filled',
+    filterAll: 'All', men: 'Men', women: 'Women', unisex: 'Unisex', sort: 'Sort',
+    sortNew: 'Newest', sortLow: 'Price up', sortHigh: 'Price down',
+    from: 'from', available: 'In stock', out: 'Sold out',
+    size: 'Size', qty: 'Quantity', addCart: 'Add to cart', added: 'Added to cart',
+    codNote: 'Cash on delivery available · 2-4 working days · free shipping over {n} EGP',
+    top: 'Top', heart: 'Heart', base: 'Base',
+    acc1: 'Concentration', acc1v: '30% · 6-8 hours', acc2: 'Ingredients', acc2v: 'Perfume oils, perfumer alcohol',
+    acc3: 'Shipping & exchange', acc3v: '2-4 days · 14 days', related: 'You may also like',
+    cartTitle: 'Cart', emptyCart: 'Your cart is empty', continue: 'Continue shopping', coupon: 'Coupon code', apply: 'Apply',
+    subtotal: 'Subtotal', discount: 'Discount', ship: 'Shipping', total: 'Total', checkout: 'Checkout',
+    freeShip: 'Free shipping', addMore: 'Add {n} EGP for free shipping', couponBad: 'Invalid code or below minimum',
+    couponOk: 'Coupon applied', checkoutTitle: 'Checkout', contactInfo: 'Delivery details',
+    name: 'Full name', phone: 'Mobile number', gov: 'Governorate', city: 'City / district', address: 'Full address', notes: 'Notes (optional)',
+    payTitle: 'Payment method', payCod: 'Cash on delivery', payCodS: 'Pay the courier cash or by card',
+    payWallet: 'Vodafone Cash / InstaPay', payWalletS: 'Transfer and confirm on WhatsApp',
+    payBank: 'Bank transfer', payBankS: 'Upload the receipt after ordering',
+    placeOrder: 'Place order', confirmNote: 'We will confirm on WhatsApp before shipping',
+    required: 'Required', badPhone: 'Enter a valid Egyptian mobile (11 digits starting 01)',
+    doneTitle: 'Order received', doneSub: 'Order {no}. We will confirm on WhatsApp before shipping.',
+    orderNo: 'Order no.', payMethod: 'Payment', status: 'Status', items: 'Items',
+    trackTitle: 'Track your order', trackSub: 'Enter the mobile number you ordered with', track: 'Show my orders',
+    noOrders: 'No orders for this number', myOrders: 'My orders',
+    stNew: 'New', stConfirmed: 'Confirmed', stPreparing: 'Preparing', stShipped: 'Shipped', stDelivered: 'Delivered', stCancelled: 'Cancelled', stReturned: 'Returned',
+    waConfirm: 'Confirm on WhatsApp', print: 'Print invoice', back: 'Back'
+  }
+};
+const t = (k, vars) => {
+  let s = (I18N[UI.lang] || I18N.ar)[k] ?? I18N.ar[k] ?? k;
+  if (vars) Object.keys(vars).forEach(v => s = s.replace('{' + v + '}', vars[v]));
+  return s;
+};
+const isAr = () => UI.lang === 'ar';
+const pname = p => isAr() ? p.ar : p.en;
+const cur = () => isAr() ? DB.settings.currency : 'EGP';
+const pfam = p => isAr() ? p.famAr : p.famEn;
+
+/* ===== UI state + router ===== */
+const UI = { lang: 'ar', route: '', filters: { gender: '', sort: 'new' }, size: {}, modal: null };
+
+function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+
+function parseRoute() {
+  const h = location.hash.replace(/^#/, '') || '/';
+  return h.split('/').filter(Boolean);
+}
+
+function render() {
+  const parts = parseRoute();
+  UI.route = parts.join('/');
+  document.documentElement.lang = UI.lang;
+  document.body.dir = isAr() ? 'rtl' : 'ltr';
+  const app = $('#app');
+  try {
+    if (parts[0] === 'admin') app.innerHTML = adminShell(parts.slice(1));
+    else app.innerHTML = storeShell(parts);
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = '<div class="empty">حصل خطأ في العرض: ' + esc(e.message) + '</div>';
+  }
+  window.scrollTo(0, 0);
+  const c = $('#cartCount'); if (c) c.textContent = cartCount();
+}
+
+function storeShell(parts) {
+  const view = parts[0] || '';
+  let body = '';
+  if (!view) body = viewHome();
+  else if (view === 'shop') body = viewShop();
+  else if (view === 'p') body = viewProduct(parts[1]);
+  else if (view === 'cart') body = viewCart();
+  else if (view === 'checkout') body = viewCheckout();
+  else if (view === 'done') body = viewDone(parts[1]);
+  else if (view === 'track') body = viewTrack();
+  else if (view === 'admin') body = adminShell([]);
+  else body = '<div class="empty">الصفحة غير موجودة · <a href="#/">الرئيسية</a></div>';
+  return headerHTML() + body + footerHTML();
+}
+
+function headerHTML() {
+  const nav = [['#/', 'home'], ['#/shop', 'shop'], ['#/shop?g=unisex', 'collections'], ['#/shop?sort=best', 'best']];
+  return `
+  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> ${t('freeShip')} ${isAr() ? 'للطلبات فوق' : 'over'} ${nf(DB.settings.freeShip)} ${DB.settings.currency}</div>
+  <header>
+    <a class="brand" href="#/"><b>موصلي</b><span>MOSULI</span></a>
+    <nav>${nav.map(([h, k], i) => `<a href="${h}" class="${i === 0 && !UI.route ? 'on' : ''}">${t(k)}</a>`).join('')}</nav>
+    <div class="hicons">
+      <button onclick="toggleLang()" title="language">${isAr() ? 'EN' : 'ع'}</button>
+      <a href="#/track" style="color:inherit">${t('account')}</a>
+      <button class="cartbtn" onclick="go('#/cart')">${t('cart')} (<b id="cartCount">${cartCount()}</b>)</button>
+    </div>
+  </header>`;
+}
+
+function footerHTML() {
+  return `
+  <footer>
+    <div><div class="brand"><b>موصلي</b><span>MOSULI</span></div>
+      <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعبئة طازجة، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Freshly filled, shipped across Egypt.'}</p>
+      <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
+    <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
+    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a>${isAr() ? 'الاستبدال والاسترجاع' : 'Returns'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
+    <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a></div>
+  </footer>
+  <div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`;
+}
+
+function toggleLang() { UI.lang = isAr() ? 'en' : 'ar'; render(); }
+function toast(msg) {
+  let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200);
+}
+function modal(title, bodyHTML, footHTML) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modalbg';
+  bg.innerHTML = `<div class="modal"><div class="mh"><b>${title}</b><button class="btn ghost sm" onclick="closeModal()">✕</button></div><div class="mb">${bodyHTML}</div><div class="mf">${footHTML || ''}</div></div>`;
+  document.body.appendChild(bg);
+}
+function closeModal() { const m = $('#modalbg'); if (m) m.remove(); }
+
+/* ===== cart helpers ===== */
+const cartCount = () => (DB.cart.items || []).reduce((s, i) => s + i.qty, 0);
+const cartSubtotal = () => DB.cart.items.reduce((s, i) => {
+  const p = DB.products.find(x => x.id === i.pid); if (!p) return s;
+  const v = p.variants.find(x => x.ml === i.ml); return s + (v ? v.price * i.qty : 0);
+}, 0);
+function cartDiscount(sub) {
+  const c = DB.cart.coupon; if (!c) return 0;
+  const cp = DB.coupons.find(x => x.code === c && x.active); if (!cp) return 0;
+  if (sub < cp.min) return 0;
+  return cp.type === 'percent' ? Math.round(sub * cp.value / 100) : cp.value;
+}
+function shipFeeFor(gov, subAfterDiscount) {
+  if (subAfterDiscount >= DB.settings.freeShip) return 0;
+  const row = DB.shipping.find(s => s.gov === gov && s.active !== false);
+  return row ? row.fee : 80;
+}
+function addToCart(pid, ml, qty) {
+  const p = DB.products.find(x => x.id === pid); if (!p) return;
+  const v = p.variants.find(x => x.ml === ml); if (!v || v.stock <= 0) return toast(t('out'));
+  const line = DB.cart.items.find(i => i.pid === pid && i.ml === ml);
+  const have = line ? line.qty : 0;
+  if (have + qty > v.stock) { toast(isAr() ? 'الكمية المتاحة ' + v.stock : 'Only ' + v.stock + ' left'); return; }
+  if (line) line.qty += qty; else DB.cart.items.push({ pid, ml, qty });
+  save(); render(); toast(t('added'));
+}
+function setQty(idx, qty) {
+  const it = DB.cart.items[idx]; if (!it) return;
+  const p = DB.products.find(x => x.id === it.pid); const v = p && p.variants.find(x => x.ml === it.ml);
+  if (qty <= 0) { DB.cart.items.splice(idx, 1); }
+  else if (v && qty > v.stock) { it.qty = v.stock; toast(isAr() ? 'الكمية المتاحة ' + v.stock : 'Only ' + v.stock + ' left'); }
+  else it.qty = qty;
+  save(); render();
+}
+
+/* ===== shared bits ===== */
+function bottle(c, w = 150, h = 250) {
+  return `<svg width="${w}" height="${h}" viewBox="0 0 150 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs><linearGradient id="g1${c.slice(1)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#100c14"/><stop offset="1" stop-color="${c}"/></linearGradient>
+  <linearGradient id="g2${c.slice(1)}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1c"/><stop offset=".4" stop-color="#c9a227"/><stop offset="1" stop-color="#7a5c16"/></linearGradient>
+  <linearGradient id="gl${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.16)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
+  <ellipse cx="75" cy="238" rx="52" ry="7" fill="rgba(0,0,0,.55)"/>
+  <rect x="63" y="26" width="24" height="16" rx="2" fill="url(#g2${c.slice(1)})"/>
+  <rect x="58" y="40" width="34" height="12" rx="1" fill="#20160a"/>
+  <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#g1${c.slice(1)})" stroke="rgba(201,162,39,.45)"/>
+  <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#gl${c.slice(1)})"/>
+  <rect x="42" y="112" width="66" height="60" fill="none" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="132" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
+  <text x="75" y="152" text-anchor="middle" font-family="Amiri, serif" font-size="12" fill="#e8cf8f">موصلي</text>
+  <line x1="52" y1="160" x2="98" y2="160" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="230" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
+}
+
+const minPrice = p => Math.min(...p.variants.map(v => v.price));
+const totalStock = p => p.variants.reduce((s, v) => s + v.stock, 0);
+
+function productCard(p) {
+  const badge = isAr() ? p.badgeAr : p.badgeEn;
+  return `<div class="pcard">
+    ${badge ? `<div class="badge">${esc(badge)}</div>` : ''}
+    <div class="art" onclick="go('#/p/${p.id}')">${bottle(p.c)}</div>
+    <div class="body">
+      <h3 onclick="go('#/p/${p.id}')">${esc(pname(p))}</h3>
+      <div class="en">${esc(isAr() ? p.en : p.ar)}</div>
+      <div class="fam">${esc(pfam(p))}</div>
+      <div class="sizes">${p.variants.map(v => `<span class="${v.stock ? '' : 'out'}">${v.ml}ml</span>`).join('')}</div>
+      <div class="price"><b>${t('from')} ${nf(minPrice(p))} ${cur()}</b><i>${totalStock(p) ? t('available') : t('out')}</i></div>
+    </div>
+  </div>`;
+}
