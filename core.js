@@ -258,7 +258,7 @@ function footerHTML() {
     <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
     <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a></div>
   </footer>
-  <div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`;
+  ${DB.live ? '' : `<div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`}`;
 }
 
 function toggleLang() { UI.lang = isAr() ? 'en' : 'ar'; render(); }
