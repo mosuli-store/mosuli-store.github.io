@@ -348,24 +348,27 @@ function heroBottle() {
   const c = '#4a2d12', k = c.slice(1);
   const svg = `<svg class="hsvg" viewBox="0 0 150 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="overflow:visible">
   <defs><linearGradient id="hg1${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#100c14"/><stop offset="1" stop-color="${c}"/></linearGradient>
+  <linearGradient id="hg3${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d939b"/><stop offset=".35" stop-color="#eef0f2"/><stop offset="1" stop-color="#7c828a"/></linearGradient>
   <linearGradient id="hg2${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1c"/><stop offset=".4" stop-color="#e2c25a"/><stop offset="1" stop-color="#7a5c16"/></linearGradient>
   <linearGradient id="hgl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.16)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
   <ellipse cx="75" cy="238" rx="52" ry="7" fill="rgba(0,0,0,.55)"/>
   <g class="pump">
-    <rect x="71.5" y="14" width="7" height="14" fill="#7a5c16"/>
-    <rect x="62" y="6" width="28" height="10" rx="3" fill="url(#hg2${k})"/>
-    <rect x="55" y="8.6" width="9" height="4.4" rx="2" fill="#c9a227"/>
-    <rect x="55" y="9.6" width="2.4" height="2.4" rx="1.2" fill="#1a1308"/>
+    <rect x="73.2" y="29" width="3.6" height="12" fill="#cfd3d8"/>
+    <rect x="68" y="22" width="14" height="8" rx="2.4" fill="url(#hg3${k})"/>
+    <rect x="60.5" y="24.2" width="8" height="2.8" rx="1.4" fill="#b9bec6"/>
+    <rect x="60" y="24.8" width="1.8" height="1.4" fill="#0c0a10"/>
   </g>
-  <rect x="63" y="26" width="24" height="16" rx="2" fill="url(#hg2${k})"/>
-  <rect x="58" y="40" width="34" height="12" rx="1" fill="#20160a"/>
-  <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#hg1${k})" stroke="rgba(201,162,39,.45)"/>
-  <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#hgl${k})"/>
-  <rect x="42" y="112" width="66" height="60" fill="none" stroke="rgba(201,162,39,.35)"/>
-  <text x="75" y="132" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
-  <text x="75" y="152" text-anchor="middle" font-family="Amiri, serif" font-size="12" fill="#e8cf8f">موصلي</text>
-  <line x1="52" y1="160" x2="98" y2="160" stroke="rgba(201,162,39,.35)"/>
-  <text x="75" y="230" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
+  <rect x="68.5" y="55" width="13" height="14" fill="#d9dde2" opacity=".55"/>
+  <rect x="65" y="40" width="20" height="5" rx="1.5" fill="url(#hg3${k})"/>
+  <rect x="63" y="44" width="24" height="12" rx="1.5" fill="url(#hg3${k})"/>
+  <g stroke="rgba(0,0,0,.28)" stroke-width=".8"><line x1="64" y1="46" x2="64" y2="56"/><line x1="68" y1="46" x2="68" y2="56"/><line x1="72" y1="46" x2="72" y2="56"/><line x1="76" y1="46" x2="76" y2="56"/><line x1="80" y1="46" x2="80" y2="56"/><line x1="84" y1="46" x2="84" y2="56"/><line x1="88" y1="46" x2="88" y2="56"/></g>
+  <path d="M42 80 Q42 66 56 64 L94 64 Q108 66 108 80 L108 232 Q108 236 104 236 L46 236 Q42 236 42 232 Z" fill="url(#hg1${k})" stroke="rgba(201,162,39,.45)"/>
+  <path d="M42 80 Q42 66 56 64 L94 64 Q108 66 108 80 L108 232 Q108 236 104 236 L46 236 Q42 236 42 232 Z" fill="url(#hgl${k})"/>
+  <rect x="48" y="118" width="54" height="58" fill="none" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="138" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
+  <text x="75" y="157" text-anchor="middle" font-family="Amiri, serif" font-size="12" fill="#e8cf8f">موصلي</text>
+  <line x1="56" y1="165" x2="94" y2="165" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="228" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
   return `<div class="hcol"><div class="hb" onclick="heroSpray()" role="img" aria-label="${isAr() ? 'زجاجة موصلي' : 'MOSULI bottle'}">${svg}<canvas class="mist"></canvas></div>${tickerHTML()}</div>`;
 }
 
@@ -393,11 +396,11 @@ function heroSpray() {
   cv.style.left = (-r.width * 2) + 'px'; cv.style.top = (-r.height * 0.05) + 'px';
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const sx = r.width * 2 + (56 / 150) * r.width, sy = r.height * 0.05 + (11 / 250) * r.height;
-  const ps = [], T0 = performance.now() + 140, N = 130, S = r.width / 250;
+  const sx = r.width * 2 + (60 / 150) * r.width, sy = r.height * 0.05 + (25.6 / 250) * r.height;
+  const ps = [], T0 = performance.now() + 140, N = 520, S = r.width / 250;
   for (let i = 0; i < N; i++) {
-    const a = Math.PI + (Math.random() - 0.5) * 0.55 - 0.18;
-    ps.push({ t: T0 + Math.random() * 380, a, v: (80 + Math.random() * 170) * S, sz: (1.2 + Math.random() * 2) * S, gr: (8 + Math.random() * 17) * S, life: 650 + Math.random() * 700, hue: Math.random() });
+    const a = Math.PI + (Math.random() - 0.5) * 0.7 - 0.12;
+    ps.push({ t: T0 + Math.random() * 520, a, v: (80 + Math.random() * 170) * S, sz: (0.8 + Math.random() * 1.4) * S, gr: (6 + Math.random() * 20) * S, life: 800 + Math.random() * 900, hue: Math.random() });
   }
   const run = ++_mistRun;
   function frame(now) {
@@ -407,7 +410,7 @@ function heroSpray() {
       const age = now - p.t; if (age < 0) { alive++; continue; } if (age > p.life) continue; alive++;
       const u = age / p.life, e = 1 - Math.pow(1 - u, 2.2), d = p.v * e * 0.9;
       const x = sx + Math.cos(p.a) * d, y = sy + Math.sin(p.a) * d + 22 * S * u * u - 6 * S * Math.sin(u * 3.1);
-      const rad = p.sz + p.gr * e, al = (1 - u) * (1 - u) * 0.3;
+      const rad = p.sz + p.gr * e, al = (1 - u) * (1 - u) * 0.42;
       const gr = g.createRadialGradient(x, y, 0, x, y, rad);
       const col = p.hue > 0.55 ? '238,200,105' : (p.hue > 0.2 ? '246,222,150' : '255,240,200');
       gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
