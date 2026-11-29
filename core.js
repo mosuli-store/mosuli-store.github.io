@@ -408,3 +408,9 @@ function productCard(p) {
     </div>
   </div>`;
 }
+
+function descHtml(d) {
+  d = String(d || ''); const i = d.indexOf('ملاحظة:');
+  const main = i >= 0 ? d.slice(0, i).trim() : d, note = i >= 0 ? d.slice(i).trim() : '';
+  return `<div class="pdesc"><p>${esc(main)}</p>${note ? `<p class="rep">${esc(note)}</p>` : ''}</div>`;
+}

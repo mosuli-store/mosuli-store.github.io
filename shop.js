@@ -103,9 +103,9 @@ function viewProduct(id) {
     <div>
       <h1>${esc(pname(p))}</h1>
       <div class="en">${esc(p.en)} · EAU DE PARFUM</div>
-      <div class="rate"><span class="stars">★★★★★</span><span>4.8 (86)</span><span>·</span><span style="color:${totalStock(p) ? 'var(--ok)' : 'var(--bad)'}">${totalStock(p) ? t('available') : t('out')}</span></div>
-      <div class="prices"><b>${nf(v.price)} ${cur()}</b>${v.ml === 50 ? `<s>${nf(Math.round(v.price * 1.16))} ${cur()}</s>` : ''}</div>
-      <div style="font-size:12px;color:var(--mut);margin-bottom:14px">${esc(p.descAr)}</div>
+      <div class="rate"><span style="color:${totalStock(p) ? 'var(--ok)' : 'var(--bad)'}">${totalStock(p) ? t('available') : t('out')}</span></div>
+      <div class="prices"><b>${nf(v.price)} ${cur()}</b></div>
+      ${descHtml(p.descAr)}
       ${p.ref ? `<div class="refl" style="font-size:13px">${isAr() ? 'المرجع' : 'Reference'}: <b>${esc(p.ref)}</b></div>` : ''}${p.aging ? `<div class="refl" style="font-size:13px">${esc(agingText(p.aging))}</div>` : ''}
       <div style="font-size:11.5px;color:var(--mut);margin-bottom:6px">${t('size')}</div>
       <div class="opt">${p.variants.map(x => `<button class="${x.ml === sel ? 'on' : ''}" ${x.stock ? '' : 'disabled'} onclick="pickSize('${p.id}',${x.ml})">${x.ml}ml<b>${nf(x.price)} ${cur()}</b></button>`).join('')}</div>

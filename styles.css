@@ -258,3 +258,5 @@ tr:hover td{background:rgba(201,162,39,.03)}
 .rp h2{font-size:17px;line-height:1.6;margin:30px 0 8px;color:var(--gold2)}
 .rp p{font-size:15px;line-height:2;margin:0 0 6px;color:#d8cdb8}
 .rp .btn{margin-top:26px}
+.pdesc{margin:0 0 18px}.pdesc p{font-size:14px;line-height:2;color:#d8cdb8;margin:0 0 10px}
+.pdesc .rep{border:1px solid var(--line);background:rgba(201,162,39,.07);padding:10px 14px;border-radius:3px;color:var(--gold2);font-size:13.5px}
