@@ -120,13 +120,13 @@ const I18N = {
     sortNew: 'الأحدث', sortLow: 'الأرخص', sortHigh: 'الأغلى',
     from: 'من', available: 'متاح', out: 'نفد',
     size: 'الحجم', qty: 'الكمية', addCart: 'أضف للسلة', added: 'تمت الإضافة للسلة',
-    codNote: 'الدفع عند الاستلام متاح · التوصيل ٢-٤ أيام عمل · شحن ٢٠ ج.م، ومجاني للطلبات من {n} ج.م',
+    codNote: 'الدفع عند الاستلام متاح · التوصيل ٢-٤ أيام عمل · الشحن 20 جنيه، ومجاني للطلبات بقيمة {n} جنيه أو أكثر',
     top: 'المقدمة', heart: 'القلب', base: 'القاعدة',
     acc1: 'التركيز والثبات', acc1v: 'عالٍ', acc2: 'المكونات', acc2v: 'زيوت عطرية، كحول عطري',
     acc3: 'الشحن والاسترجاع', acc3v: '٢-٤ أيام · استرجاع ١٤ يومًا', related: 'ممكن يعجبك كمان',
     cartTitle: 'السلة', emptyCart: 'السلة فاضية', continue: 'أكمل التسوق', coupon: 'كود خصم', apply: 'تطبيق',
     subtotal: 'المجموع', discount: 'الخصم', ship: 'الشحن', total: 'الإجمالي', checkout: 'إتمام الطلب',
-    freeShip: 'شحن مجاني', addMore: 'أضف {n} ج.م للشحن المجاني', couponBad: 'الكود غير صالح أو أقل من الحد الأدنى',
+    freeShip: 'شحن مجاني', addMore: 'أضف {n} جنيه للشحن المجاني', couponBad: 'الكود غير صالح أو أقل من الحد الأدنى',
     couponOk: 'تم تطبيق الكود', checkoutTitle: 'إتمام الطلب', contactInfo: 'بيانات التوصيل',
     name: 'الاسم بالكامل', phone: 'رقم الموبايل', gov: 'المحافظة', city: 'المدينة / الحي', address: 'العنوان بالتفصيل', notes: 'ملاحظات (اختياري)',
     payTitle: 'طريقة الدفع', payCod: 'الدفع عند الاستلام', payCodS: 'تدفع للمندوب كاش أو بالكارت عند التسليم',
@@ -158,7 +158,7 @@ const I18N = {
     sortNew: 'Newest', sortLow: 'Price up', sortHigh: 'Price down',
     from: 'from', available: 'In stock', out: 'Sold out',
     size: 'Size', qty: 'Quantity', addCart: 'Add to cart', added: 'Added to cart',
-    codNote: 'Cash on delivery available · 2-4 working days · shipping 20 EGP, free on orders from {n} EGP',
+    codNote: 'Cash on delivery available · 2-4 working days · shipping is 20 EGP, free on orders of {n} EGP or more',
     top: 'Top', heart: 'Heart', base: 'Base',
     acc1: 'Concentration', acc1v: 'High', acc2: 'Ingredients', acc2v: 'Perfume oils, perfumer alcohol',
     acc3: 'Shipping & returns', acc3v: '2-4 days · 14-day returns', related: 'You may also like',
@@ -236,7 +236,7 @@ function storeShell(parts) {
 function headerHTML() {
   const nav = [['#/', 'home'], ['#/shop', 'shop'], ['#/shop?g=unisex', 'collections'], ['#/shop?sort=best', 'best']];
   return `
-  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> ${t('freeShip')} ${isAr() ? 'للطلبات من' : 'on orders from'} ${nf(DB.settings.freeShip)} ${DB.settings.currency}</div>
+  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> ${isAr() ? `شحن مجاني للطلبات بقيمة ${DB.settings.freeShip} جنيه أو أكثر` : `Free shipping on orders of ${DB.settings.freeShip} EGP or more`}</div>
   <header>
     <a class="brand" href="#/"><b>موصلي</b><span>MOSULI</span></a>
     <nav>${nav.map(([h, k], i) => `<a href="${h}" class="${i === 0 && !UI.route ? 'on' : ''}">${t(k)}</a>`).join('')}</nav>
