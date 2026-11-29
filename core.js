@@ -69,7 +69,7 @@ let DB = load();
 function load() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) { const d = JSON.parse(raw); d.cart = d.cart || { items: [], coupon: null }; d.cart.gov = d.cart.gov || 'القاهرة'; d.cart.pay = d.cart.pay || 'cod'; d.cart.items = d.cart.items || []; return d; }
+    if (raw) { const d = JSON.parse(raw); try { const f = seed(); d.settings = Object.assign({}, d.settings, { freeShip: f.settings.freeShip, currency: f.settings.currency }); d.shipping = f.shipping; } catch (e) { } d.cart = d.cart || { items: [], coupon: null }; d.cart.gov = d.cart.gov || 'القاهرة'; d.cart.pay = d.cart.pay || 'cod'; d.cart.items = d.cart.items || []; return d; }
   } catch (e) { console.warn('load failed', e); }
   const d = seed();
   seedOrders(d);

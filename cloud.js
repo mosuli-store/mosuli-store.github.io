@@ -17,7 +17,7 @@ const CLOUD_ERR = {
 const cloudOn = () => !!(CLOUD.url && CLOUD.key);
 const cloudHeaders = () => ({ apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key });
 async function cloudGet(path) {
-  const r = await fetch(CLOUD.url + '/rest/v1/' + path, { headers: cloudHeaders() });
+  const r = await fetch(CLOUD.url + '/rest/v1/' + path, { headers: cloudHeaders(), cache: 'no-store' });
   if (!r.ok) throw new Error(path + ' ' + r.status);
   return r.json();
 }
