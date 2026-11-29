@@ -109,7 +109,7 @@ const I18N = {
     discover: 'اكتشف المجموعة', bestBtn: 'الأكثر مبيعًا',
     heroNote: 'تركيز ٣٠٪ • تعبئة يدوية • دفعة محدودة',
     trust1: 'الدفع عند الاستلام', trust1s: 'تدفع لما يوصلك', trust2: 'توصيل ٢-٤ أيام', trust2s: 'لكل محافظات مصر',
-    trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استبدال ١٤ يوم', trust4s: 'لو العطر مش مناسب',
+    trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استرجاع ١٤ يومًا', trust4s: 'مع تستر مجاني ٥ مل',
     collection: 'المجموعة', collectionSub: 'اختياراتنا من كل قسم', allProducts: 'كل العطور',
     whyTitle: 'لماذا موصلي', whySub: 'مش مجرد عطر في زجاجة',
     why1: 'تعبئة طازجة', why1p: 'بنخلط ونعبّي بعد الطلب، عشان الرايحة توصل بأعلى ثبات.',
@@ -124,7 +124,7 @@ const I18N = {
     codNote: 'الدفع عند الاستلام متاح · التوصيل ٢-٤ أيام عمل · شحن مجاني فوق {n} ج.م',
     top: 'المقدمة', heart: 'القلب', base: 'القاعدة',
     acc1: 'التركيز والثبات', acc1v: '٣٠٪ · ٦-٨ ساعات', acc2: 'المكونات', acc2v: 'زيوت عطرية، كحول عطري',
-    acc3: 'الشحن والاستبدال', acc3v: '٢-٤ أيام · ١٤ يوم', related: 'ممكن يعجبك كمان',
+    acc3: 'الشحن والاسترجاع', acc3v: '٢-٤ أيام · استرجاع ١٤ يومًا', related: 'ممكن يعجبك كمان',
     cartTitle: 'السلة', emptyCart: 'السلة فاضية', continue: 'أكمل التسوق', coupon: 'كود خصم', apply: 'تطبيق',
     subtotal: 'المجموع', discount: 'الخصم', ship: 'الشحن', total: 'الإجمالي', checkout: 'إتمام الطلب',
     freeShip: 'شحن مجاني', addMore: 'أضف {n} ج.م للشحن المجاني', couponBad: 'الكود غير صالح أو أقل من الحد الأدنى',
@@ -148,7 +148,7 @@ const I18N = {
     discover: 'Discover the collection', bestBtn: 'Bestsellers',
     heroNote: '30% concentration • hand filled • limited batch',
     trust1: 'Cash on delivery', trust1s: 'Pay when it arrives', trust2: '2-4 day delivery', trust2s: 'All over Egypt',
-    trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day exchange', trust4s: 'If it is not for you',
+    trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day returns', trust4s: 'With a free 5 ml tester',
     collection: 'The collection', collectionSub: 'Our picks from every section', allProducts: 'All perfumes',
     whyTitle: 'Why MOSULI', whySub: 'More than a bottle',
     why1: 'Freshly filled', why1p: 'We blend and fill after your order so it arrives at full strength.',
@@ -163,7 +163,7 @@ const I18N = {
     codNote: 'Cash on delivery available · 2-4 working days · free shipping over {n} EGP',
     top: 'Top', heart: 'Heart', base: 'Base',
     acc1: 'Concentration', acc1v: '30% · 6-8 hours', acc2: 'Ingredients', acc2v: 'Perfume oils, perfumer alcohol',
-    acc3: 'Shipping & exchange', acc3v: '2-4 days · 14 days', related: 'You may also like',
+    acc3: 'Shipping & returns', acc3v: '2-4 days · 14-day returns', related: 'You may also like',
     cartTitle: 'Cart', emptyCart: 'Your cart is empty', continue: 'Continue shopping', coupon: 'Coupon code', apply: 'Apply',
     subtotal: 'Subtotal', discount: 'Discount', ship: 'Shipping', total: 'Total', checkout: 'Checkout',
     freeShip: 'Free shipping', addMore: 'Add {n} EGP for free shipping', couponBad: 'Invalid code or below minimum',
@@ -229,6 +229,7 @@ function storeShell(parts) {
   else if (view === 'checkout') body = viewCheckout();
   else if (view === 'done') body = viewDone(parts[1]);
   else if (view === 'track') body = viewTrack();
+  else if (view === 'returns') body = viewReturns();
   else if (view === 'admin') body = adminShell([]);
   else body = '<div class="empty">الصفحة غير موجودة · <a href="#/">الرئيسية</a></div>';
   return headerHTML() + body + footerHTML();
@@ -256,7 +257,7 @@ function footerHTML() {
       <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعبئة طازجة، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Freshly filled, shipped across Egypt.'}</p>
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
     <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
-    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a>${isAr() ? 'الاستبدال والاسترجاع' : 'Returns'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
+    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع والتستر' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
     <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a></div>
   </footer>
   <div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`;
@@ -331,6 +332,30 @@ const minPrice = p => Math.min(...p.variants.map(v => v.price));
 const totalStock = p => p.variants.reduce((s, v) => s + v.stock, 0);
 
 const IMG = {};
+const POLICY_AR = 'مع كل زجاجة (٥٠ أو ١٠٠ مل) تستر مجاني حجمه حوالي ٥ مل. جرّب التستر أولًا، ولو لم يعجبك العطر لا تستخدم الزجاجة الكبيرة وأرجعها خلال ١٤ يومًا.';
+const POLICY_EN = 'Every bottle (50 or 100 ml) comes with a free tester of about 5 ml. Try the tester first. If you do not like the scent, do not use the big bottle and return it within 14 days.';
+const policyShort = () => isAr() ? POLICY_AR : POLICY_EN;
+function policyBox(extra) {
+  return `<div class="policy ${extra || ''}"><b>${isAr() ? 'تستر مجاني ٥ مل مع كل زجاجة' : 'Free 5 ml tester with every bottle'}</b><span>${esc(policyShort())}</span> <a href="#/returns">${isAr() ? 'سياسة الاسترجاع والتستر' : 'Returns & tester policy'}</a></div>`;
+}
+function viewReturns() {
+  return isAr() ? `<div class="wrap" style="padding:30px 18px;max-width:820px;line-height:2.1">
+  <h1 style="font-size:32px">سياسة الاسترجاع والتستر</h1>
+  <h2>١. تستر مجاني مع كل زجاجة</h2><p>مع كل زجاجة حجم ٥٠ أو ١٠٠ مل تصلك عبوة تستر مجانية حجمها حوالي ٥ مل.</p>
+  <h2>٢. جرّب التستر أولًا</h2><p>استخدم التستر لتجربة العطر. إذا أعجبك العطر، ابدأ باستخدام الزجاجة الكبيرة.</p>
+  <h2>٣. لو لم يعجبك العطر</h2><p>إذا لم يعجبك العطر، أو لأي سبب آخر، لا تستخدم الزجاجة الكبيرة، ويمكنك إرجاعها.</p>
+  <h2>٤. مدة الاسترجاع ١٤ يومًا</h2><p>خلال ١٤ يومًا يُقبل الاسترجاع بشكل طبيعي. بعد مرور ١٤ يومًا لا يكون المتجر مسؤولًا.</p>
+  <h2>٥. أي تفاصيل أخرى</h2><p>لأي سؤال آخر عن الاسترجاع، تواصل معنا عبر واتساب.</p>
+  <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a> <a class="btn ghost" href="#/shop">تصفح العطور</a></p></div>`
+  : `<div class="wrap" style="padding:30px 18px;max-width:820px;line-height:2.1">
+  <h1 style="font-size:32px">Returns & tester policy</h1>
+  <h2>1. Free tester with every bottle</h2><p>Every 50 ml or 100 ml bottle comes with a free tester of about 5 ml.</p>
+  <h2>2. Try the tester first</h2><p>Use the tester to try the scent. If you like it, start using the big bottle.</p>
+  <h2>3. If you do not like it</h2><p>If you do not like the scent, or for any other reason, do not use the big bottle and you can return it.</p>
+  <h2>4. 14-day return window</h2><p>Returns are accepted normally within 14 days. After 14 days the store is not responsible.</p>
+  <h2>5. Anything else</h2><p>For any other question about returns, contact us on WhatsApp.</p>
+  <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">Contact us on WhatsApp</a></p></div>`;
+}
 function agingText(m) {
   m = Number(m || 0); if (!m) return '';
   if (!isAr()) return 'Aged ' + m + (m === 1 ? ' month' : ' months');

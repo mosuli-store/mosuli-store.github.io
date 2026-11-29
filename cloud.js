@@ -50,7 +50,7 @@ async function cloudSync() {
       DB.products = cloudMapProducts(rows); DB.live = true; DB.settings.demo = false; DB.cart.coupon = null;
       DB.cart.items = DB.cart.items.filter(i => DB.products.some(p => p.id === i.pid && p.variants.some(v => v.ml === i.ml)));
     } else { DB.live = false; }
-    try { const m = await (await fetch('/img/manifest.json', { cache: 'no-cache' })).json(); DB.products.forEach(p => { if (m[p.id]) IMG[p.cid] = '/' + m[p.id]; }); } catch (e) { }
+    if (DB.live) try { const m = await (await fetch('/img/manifest.json', { cache: 'no-cache' })).json(); DB.products.forEach(p => { if (m[p.id]) IMG[p.cid] = '/' + m[p.id]; }); } catch (e) { }
     try {
       const s = (await cloudGet(CLOUD.settingsView + '?select=*&limit=1'))[0];
       if (s && s.whatsapp) DB.settings.wa = s.whatsapp;

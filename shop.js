@@ -19,6 +19,7 @@ function viewHome() {
     <div><b>${t('trust1')}</b>${t('trust1s')}</div><div><b>${t('trust2')}</b>${t('trust2s')}</div>
     <div><b>${t('trust3')}</b>${t('trust3s')}</div><div><b>${t('trust4')}</b>${t('trust4s')}</div>
   </div>
+  <div class="wrap" style="padding-top:22px">${policyBox('home')}</div>
   ${homeSections(best)}
   <section style="padding-top:0">
     <div class="sechead"><div><h2>${t('whyTitle')}</h2><div class="sub">${t('whySub')}</div></div></div>
@@ -113,6 +114,7 @@ function viewProduct(id) {
         <button class="btn" style="flex:1" onclick="addPdp('${p.id}',${sel})" ${v.stock ? '' : 'disabled'}>${v.stock ? t('addCart') : t('out')}</button>
       </div>
       <div class="note">${t('codNote', { n: nf(DB.settings.freeShip) })}</div>
+      ${policyBox()}
       <div class="pyramid">
         <div><b>${t('top')}</b>${esc(p.notes.top.join('، '))}</div>
         <div><b>${t('heart')}</b>${esc(p.notes.heart.join('، '))}</div>
@@ -167,6 +169,7 @@ function viewCart() {
         ${disc ? `<div class="li"><span>${t('discount')} (${esc(DB.cart.coupon)})</span><span style="color:var(--ok)">− ${nf(disc)}</span></div>` : ''}
         <div class="li"><span>${t('ship')} — ${esc(gov)}</span><span>${ship ? nf(ship) : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
+        ${items.length ? policyBox() : ''}
         ${toFree > 0 && items.length ? `<div class="hint" style="margin:8px 0">${t('addMore', { n: nf(toFree) })}</div>` : ''}
         <div class="field" style="margin-top:12px"><label>${t('coupon')}</label>
           <div class="row2"><input id="cpn" placeholder="MOSULI10" value="${esc(DB.cart.coupon || '')}"><button class="btn ghost sm" onclick="applyCoupon()">${t('apply')}</button></div>
@@ -214,6 +217,7 @@ function viewCheckout() {
         <div id="cerr" class="err"></div>
         ${DB.live ? `<button class="btn wide" style="margin-top:12px" onclick="placeOrder()">${t('placeOrder')} — ${nf(total)} ${cur()}</button>` : '<div class="okbox" style="margin-top:12px;text-align:center">الطلب أونلاين قريبًا — نجهّز المجموعة الآن. تواصل معنا على واتساب لو حابب تطلب.</div>'}
         <p class="hint" style="text-align:center;margin-top:8px">${t('confirmNote')}</p>
+        ${policyBox()}
       </div>
     </div>
     <div class="panel sum">
@@ -300,6 +304,7 @@ function viewDone(id) {
       <div class="ph"><b>${t('doneTitle')}</b><span class="st ${o.status}">${t('st' + cap(o.status))}</span></div>
       <div class="pb">
         <div class="okbox">${t('doneSub', { no: o.no })}</div>
+        ${policyBox()}
         <div class="li"><span>${t('orderNo')}</span><b style="color:var(--gold2)">#${o.no}</b></div>
         <div class="li"><span>${t('name')}</span><span>${esc(o.customer.name)} · ${esc(o.customer.phone)}</span></div>
         <div class="li"><span>${t('address')}</span><span>${esc(o.customer.gov)} — ${esc(o.customer.address)}</span></div>
@@ -339,3 +344,5 @@ function viewTrack() {
     </div>
   </div>`;
 }
+
+function printInvoice() { window.print(); }
