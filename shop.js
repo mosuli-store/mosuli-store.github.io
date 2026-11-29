@@ -351,28 +351,8 @@ function printInvoice() { window.print(); }
 /* Hero: pump bottle with spray animation, and the product ticker right under it */
 function heroBottle() {
   const c = '#4a2d12', k = c.slice(1);
-  const svg = `<svg class="hsvg" viewBox="0 0 150 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="overflow:visible">
-  <defs><linearGradient id="hg1${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#100c14"/><stop offset="1" stop-color="${c}"/></linearGradient>
-  <linearGradient id="hg3${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d939b"/><stop offset=".35" stop-color="#eef0f2"/><stop offset="1" stop-color="#7c828a"/></linearGradient>
-  <linearGradient id="hg2${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1c"/><stop offset=".4" stop-color="#e2c25a"/><stop offset="1" stop-color="#7a5c16"/></linearGradient>
-  <linearGradient id="hgl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.16)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
-  <ellipse cx="75" cy="238" rx="52" ry="7" fill="rgba(0,0,0,.55)"/>
-  <g class="pump">
-    <rect x="66" y="45" width="18" height="11" rx="5" fill="url(#hg3${k})"/>
-    <rect x="62" y="48.4" width="5" height="3" rx="1.4" fill="#b9bec6"/>
-    <circle cx="62.4" cy="49.9" r="1.1" fill="#0c0a10"/>
-  </g>
-  <rect x="58" y="55" width="34" height="16" rx="2.5" fill="url(#hg3${k})"/>
-  <g stroke="rgba(0,0,0,.28)" stroke-width=".8"><line x1="63" y1="56" x2="63" y2="70"/><line x1="68" y1="56" x2="68" y2="70"/><line x1="73" y1="56" x2="73" y2="70"/><line x1="78" y1="56" x2="78" y2="70"/><line x1="83" y1="56" x2="83" y2="70"/><line x1="88" y1="56" x2="88" y2="70"/></g>
-  <path d="M20 118 Q20 84 50 74 Q60 70 75 70 Q90 70 100 74 Q130 84 130 118 L130 214 Q130 238 106 238 L44 238 Q20 238 20 214 Z" fill="url(#hg1${k})" stroke="rgba(232,207,143,.55)" stroke-width="1.2"/>
-  <path d="M20 118 Q20 84 50 74 Q60 70 75 70 Q90 70 100 74 Q130 84 130 118 L130 214 Q130 238 106 238 L44 238 Q20 238 20 214 Z" fill="url(#hgl${k})"/>
-  <path d="M30 120 Q30 94 52 85 L52 226 Q30 226 30 212 Z" fill="rgba(255,255,255,.08)"/>
-  <path d="M112 100 Q120 108 120 124 L120 200" stroke="rgba(255,255,255,.1)" stroke-width="2" fill="none"/>
-  <rect x="38" y="128" width="74" height="62" fill="none" stroke="rgba(201,162,39,.35)"/>
-  <text x="75" y="150" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11.5" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
-  <text x="75" y="168" text-anchor="middle" font-family="Amiri, serif" font-size="12.5" fill="#e8cf8f">موصلي</text>
-  <line x1="54" y1="176" x2="96" y2="176" stroke="rgba(201,162,39,.35)"/>
-  <text x="75" y="222" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
+  const svg = bottle(c, 150, 250).replace(/<svg width="150" height="250"/, '<svg class="hsvg" style="overflow:visible"')
+    .replace(/(<rect x="63" y="26" width="24" height="16"[^>]*\/>)/, '<g class="pump">$1</g>');
   return `<div class="hcol"><div class="hb" onclick="heroSpray()" role="img" aria-label="${isAr() ? 'زجاجة موصلي' : 'MOSULI bottle'}">${svg}<canvas class="mist"></canvas></div>${tickerHTML()}</div>`;
 }
 
@@ -400,7 +380,7 @@ function heroSpray() {
   cv.style.left = (-r.width * 2) + 'px'; cv.style.top = (-r.height * 0.05) + 'px';
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const sx = r.width * 2 + (62.4 / 150) * r.width, sy = r.height * 0.05 + (49.9 / 250) * r.height;
+  const sx = r.width * 2 + (63 / 150) * r.width, sy = r.height * 0.05 + (31 / 250) * r.height;
   const ps = [], T0 = performance.now() + 140, N = 520, S = r.width / 250;
   for (let i = 0; i < N; i++) {
     const a = Math.PI + (Math.random() - 0.5) * 0.7 - 0.12;
