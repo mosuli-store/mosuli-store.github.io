@@ -377,7 +377,7 @@ function tickerHTML() {
   if (!all.length) return '';
   const want = Math.min(24, all.length), step = all.length / want;
   const pick = Array.from({ length: want }, (_, i) => all[Math.floor(i * step)]);
-  const item = p => `<a class="mqi" href="#/p/${esc(p.id)}"><span class="mqimg">${pimg(p, 40, 66)}</span><span class="mqt"><b>${esc(pname(p))}</b><i>${isAr() ? 'من' : 'from'} ${nf(minPrice(p))} ${cur()}</i></span></a>`;
+  const item = p => `<a class="mqi" href="#/p/${esc(p.id)}"><span class="mqimg">${pimg(p, 96, 140)}</span><span class="mqt"><b>${esc(pname(p))}</b></span></a>`;
   const one = pick.map(item).join('');
   return `<div class="mq" dir="ltr" aria-label="${isAr() ? 'عطورنا' : 'Our perfumes'}"><div class="mqtrack" style="--mqd:${Math.max(40, want * 3.2)}s">${one}<span class="mqdup" aria-hidden="true">${one}</span></div></div>`;
 }

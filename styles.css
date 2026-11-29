@@ -297,3 +297,10 @@ tr:hover td{background:rgba(201,162,39,.03)}
 .hero>*{min-width:0}
 .hero .bottle{min-width:0;max-width:100%;overflow:visible}
 .hcol{max-width:100%}
+
+/* ticker v2: big bottle on top, name below */
+.mq{margin-top:18px;padding:10px 0}
+.mqi{flex-direction:column;gap:8px;padding:10px 10px 12px;width:128px;align-items:center;margin-right:12px}
+.mqimg{width:104px;height:150px}
+.mqt{direction:rtl;text-align:center;white-space:normal;width:100%}
+.mqt b{display:block;font-size:12.5px;line-height:1.45;max-height:2.9em;overflow:hidden}
