@@ -313,3 +313,5 @@ tr:hover td{background:rgba(201,162,39,.03)}
 .st.cancelled{color:#e0a0a0;border-color:rgba(220,120,120,.4);background:rgba(220,120,120,.1)}
 .st.delivered{color:#bcd9a0;border-color:rgba(150,190,120,.4);background:rgba(150,190,120,.1)}
 .st.returned{color:#c9b8e0;border-color:rgba(170,140,210,.4);background:rgba(170,140,210,.1)}
+
+.bar{text-align:center}.bar .nw{font-style:normal;display:inline-block}

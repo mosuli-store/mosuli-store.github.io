@@ -236,7 +236,7 @@ function storeShell(parts) {
 function headerHTML() {
   const nav = [['#/', 'home'], ['#/shop', 'shop'], ['#/shop?g=unisex', 'collections'], ['#/shop?sort=best', 'best']];
   return `
-  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> ${isAr() ? `شحن مجاني للطلبات بقيمة ${DB.settings.freeShip} جنيه أو أكثر` : `Free shipping on orders of ${DB.settings.freeShip} EGP or more`}</div>
+  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> <i class="nw">${isAr() ? `شحن مجاني للطلبات بقيمة ${DB.settings.freeShip} جنيه أو أكثر` : `Free shipping on orders of ${DB.settings.freeShip} EGP or more`}</i></div>
   <header>
     <a class="brand" href="#/"><b>موصلي</b><span>MOSULI</span></a>
     <nav>${nav.map(([h, k], i) => `<a href="${h}" class="${i === 0 && !UI.route ? 'on' : ''}">${t(k)}</a>`).join('')}</nav>
