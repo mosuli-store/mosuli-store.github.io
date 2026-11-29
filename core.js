@@ -257,7 +257,7 @@ function footerHTML() {
       <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعبئة طازجة، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Freshly filled, shipped across Egypt.'}</p>
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
     <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
-    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع والتستر' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
+    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
     <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a></div>
   </footer>
   <div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`;
@@ -336,7 +336,7 @@ const POLICY_AR = 'مع كل زجاجة (٥٠ أو ١٠٠ مل) تستر مجا�
 const POLICY_EN = 'Every bottle (50 or 100 ml) comes with a free tester of about 5 ml. Try the tester first. If you do not like the scent, do not use the big bottle and return it within 14 days.';
 const policyShort = () => isAr() ? POLICY_AR : POLICY_EN;
 function policyBox(extra) {
-  return `<div class="policy ${extra || ''}"><b>${isAr() ? 'تستر مجاني ٥ مل مع كل زجاجة' : 'Free 5 ml tester with every bottle'}</b><span>${esc(policyShort())}</span> <a href="#/returns">${isAr() ? 'سياسة الاسترجاع والتستر' : 'Returns & tester policy'}</a></div>`;
+  return `<div class="policy ${extra || ''}"><b>${isAr() ? 'تستر مجاني ٥ مل مع كل زجاجة' : 'Free 5 ml tester with every bottle'}</b><span>${esc(policyShort())}</span> <a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a></div>`;
 }
 function viewReturns() {
   return isAr() ? `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
