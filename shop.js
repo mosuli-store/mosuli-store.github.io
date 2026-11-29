@@ -28,14 +28,6 @@ function viewHome() {
       <div><h3>${t('why2')}</h3><p>${t('why2p')}</p></div>
       <div><h3>${t('why3')}</h3><p>${t('why3p')}</p></div>
     </div>
-  </section>
-  <section style="padding-top:0">
-    <div class="sechead"><div><h2>${t('reviews')}</h2><div class="sub">${t('reviewsSub')}</div></div></div>
-    <div class="rev">
-      <div><span class="stars">★★★★★</span><p>${isAr() ? 'عنبر بغداد ثابت طول اليوم وريحته مش تقليدية. طلبت ٥٠ مل ووصلت في ٣ أيام.' : 'Amber of Baghdad lasted all day. Ordered 50 ml, arrived in three days.'}</p><b>${isAr() ? 'أحمد ع. — الإسكندرية' : 'Ahmed A. — Alexandria'}</b></div>
-      <div><span class="stars">★★★★★</span><p>${isAr() ? 'التغليف تحفة، والدفع عند الاستلام وفيه رسالة تأكيد على واتساب.' : 'Beautiful packaging, cash on delivery, WhatsApp confirmation.'}</p><b>${isAr() ? 'منة الله س. — القاهرة' : 'Mennah S. — Cairo'}</b></div>
-      <div><span class="stars">★★★★★</span><p>${isAr() ? 'جربت عود الموصل وليل الكرخ، الفرق واضح في الثبات.' : 'Tried Oud of Mosul and Night of Karkh, the longevity is clear.'}</p><b>${isAr() ? 'كريم م. — المنصورة' : 'Karim M. — Mansoura'}</b></div>
-    </div>
   </section>`;
 }
 
