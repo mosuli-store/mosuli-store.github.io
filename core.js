@@ -25,7 +25,7 @@ function seed() {
   return {
     settings: {
       name: 'MOSULI', nameAr: 'موصلي', wa: '201000000000', freeShip: 1500, currency: 'ج.م',
-      demo: true, hero: { kicker: 'مجموعة ٢٠٢٦', title: 'عِطرٌ يُروى كما تُروى الحكايات', sub: 'زيوت عطرية مركّزة مستوحاة من عبَق بغداد العباسية: عنبر، مسك، زعفران، وخشب الصندل. تُعبّأ لك طازجة بعد الطلب، وتوصلك لباب البيت.' }
+      demo: true, hero: { kicker: 'مجموعة ٢٠٢٦', title: 'عِطرٌ يُروى كما تُروى الحكايات', sub: 'زيوت عطرية مركّزة مستوحاة من عبَق بغداد العباسية: عنبر، مسك، زعفران، وخشب الصندل. معتّقة بعناية، وتوصلك لباب البيت.' }
     },
     products: [
       { id: 'p1', ar: 'عنبر بغداد', en: 'AMBER OF BAGHDAD', famAr: 'شرقي • دافئ', famEn: 'Oriental • Warm', gender: 'unisex', badgeAr: 'الأكثر مبيعًا', badgeEn: 'Bestseller', c: '#4a2d12', ref: 'خمرة', active: true,
@@ -107,15 +107,15 @@ const I18N = {
     shop: 'المتجر', collections: 'المجموعات', best: 'الأكثر مبيعًا', about: 'عن موصلي', faq: 'الأسئلة', contact: 'تواصل',
     search: 'بحث', account: 'حسابي', cart: 'السلة', home: 'الرئيسية',
     discover: 'اكتشف المجموعة', bestBtn: 'الأكثر مبيعًا',
-    heroNote: 'تركيز عالٍ • تعبئة يدوية • دفعة محدودة',
+    heroNote: 'تركيز عالٍ • معتّق بعناية • دفعة محدودة',
     trust1: 'الدفع عند الاستلام', trust1s: 'تدفع لما يوصلك', trust2: 'توصيل ٢-٤ أيام', trust2s: 'لكل محافظات مصر',
     trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استرجاع ١٤ يومًا', trust4s: 'مع تستر مجاني ٥ مل',
     collection: 'المجموعة', collectionSub: 'اختياراتنا من كل قسم', allProducts: 'كل العطور',
     whyTitle: 'لماذا موصلي', whySub: 'مش مجرد عطر في زجاجة',
-    why1: 'تعبئة طازجة', why1p: 'بنخلط ونعبّي بعد الطلب، عشان الرايحة توصل بأعلى ثبات.',
+    why1: 'تعتيق', why1p: 'كل عطر عندنا بيتعتّق من ٣ شهور لحد ٦ شهور على حسب نوعه، عشان الريحة تستقر وتثبت أكتر.',
     why2: 'تركيز عالٍ', why2p: 'زيوت عطرية خام عالية التركيز، ثبات لأكبر عدد من الساعات',
     why3: 'أحجام العبوات', why3p: '٥٠ أو ١٠٠ مل، مع تستر مجاني ٥ مل مع كل زجاجة.',
-    shopTitle: 'كل العطور', shopSub: 'تعبئة طازجة، تركيز عالٍ',
+    shopTitle: 'كل العطور', shopSub: 'معتّقة بعناية، تركيز عالٍ',
     filterAll: 'الكل', men: 'رجالي', women: 'حريمي', unisex: 'للجنسين', sort: 'ترتيب',
     sortNew: 'الأحدث', sortLow: 'الأرخص', sortHigh: 'الأغلى',
     from: 'من', available: 'متاح', out: 'نفد',
@@ -145,15 +145,15 @@ const I18N = {
     shop: 'Shop', collections: 'Collections', best: 'Bestsellers', about: 'About', faq: 'FAQ', contact: 'Contact',
     search: 'Search', account: 'Account', cart: 'Cart', home: 'Home',
     discover: 'Discover the collection', bestBtn: 'Bestsellers',
-    heroNote: 'High concentration • hand filled • limited batch',
+    heroNote: 'High concentration • carefully aged • limited batch',
     trust1: 'Cash on delivery', trust1s: 'Pay when it arrives', trust2: '2-4 day delivery', trust2s: 'All over Egypt',
     trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day returns', trust4s: 'With a free 5 ml tester',
     collection: 'The collection', collectionSub: 'Our picks from every section', allProducts: 'All perfumes',
     whyTitle: 'Why MOSULI', whySub: 'More than a bottle',
-    why1: 'Freshly filled', why1p: 'We blend and fill after your order so it arrives at full strength.',
+    why1: 'Aging', why1p: 'Every perfume is aged from 3 up to 6 months depending on its type, so the scent settles and lasts.',
     why2: 'High concentration', why2p: 'Highly concentrated raw perfume oils, lasting for as many hours as possible',
     why3: 'Bottle sizes', why3p: '50 or 100 ml, with a free 5 ml tester in every bottle.',
-    shopTitle: 'All perfumes', shopSub: 'Freshly filled, high concentration',
+    shopTitle: 'All perfumes', shopSub: 'Carefully aged, high concentration',
     filterAll: 'All', men: 'Men', women: 'Women', unisex: 'Unisex', sort: 'Sort',
     sortNew: 'Newest', sortLow: 'Price up', sortHigh: 'Price down',
     from: 'from', available: 'In stock', out: 'Sold out',
@@ -252,7 +252,7 @@ function footerHTML() {
   return `
   <footer>
     <div><div class="brand"><b>موصلي</b><span>MOSULI</span></div>
-      <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعبئة طازجة، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Freshly filled, shipped across Egypt.'}</p>
+      <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعتيق بعناية، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Carefully aged, shipped across Egypt.'}</p>
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
     <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
     <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
@@ -387,7 +387,7 @@ function lazyImages() {
   els.forEach(e => _imgObs.observe(e));
 }
 const _render0 = render;
-render = function () { _render0(); lazyImages(); };
+render = function () { _render0(); lazyImages(); if (typeof heroInit === 'function') heroInit(); };
 
 function productCard(p) {
   const badge = isAr() ? p.badgeAr : p.badgeEn;

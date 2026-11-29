@@ -11,11 +11,11 @@ function viewHome() {
     <div>
       <div class="kicker">${esc(s.hero.kicker)}</div>
       <h1>${isAr() ? s.hero.title.replace('الحكايات', '<em>الحكايات</em>') : 'A scent told the way <em>stories</em> are told'}</h1>
-      <p>${isAr() ? esc(s.hero.sub) : 'Concentrated perfume oils inspired by Abbasid Baghdad: amber, musk, saffron and sandalwood. Filled fresh after your order, delivered to your door.'}</p>
+      <p>${isAr() ? esc(s.hero.sub) : 'Concentrated perfume oils inspired by Abbasid Baghdad: amber, musk, saffron and sandalwood. Carefully aged and delivered to your door.'}</p>
       <div class="cta"><a class="btn" href="#/shop">${t('discover')}</a><a class="btn ghost" href="#/shop?sort=best">${t('bestBtn')}</a></div>
       <p style="font-size:11.5px;margin-top:14px;letter-spacing:1px">${t('heroNote')}</p>
     </div>
-    <div class="bottle">${bottle('#4a2d12', 250, 420)}</div>
+    <div class="bottle">${heroBottle()}</div>
   </div>
   <div class="trust">
     <div><b>${t('trust1')}</b>${t('trust1s')}</div><div><b>${t('trust2')}</b>${t('trust2s')}</div>
@@ -341,3 +341,90 @@ function viewTrack() {
 }
 
 function printInvoice() { window.print(); }
+
+
+/* Hero: pump bottle with spray animation, and the product ticker right under it */
+function heroBottle() {
+  const c = '#4a2d12', k = c.slice(1);
+  const svg = `<svg class="hsvg" viewBox="0 0 150 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="overflow:visible">
+  <defs><linearGradient id="hg1${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#100c14"/><stop offset="1" stop-color="${c}"/></linearGradient>
+  <linearGradient id="hg2${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1c"/><stop offset=".4" stop-color="#e2c25a"/><stop offset="1" stop-color="#7a5c16"/></linearGradient>
+  <linearGradient id="hgl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.16)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
+  <ellipse cx="75" cy="238" rx="52" ry="7" fill="rgba(0,0,0,.55)"/>
+  <g class="pump">
+    <rect x="71.5" y="14" width="7" height="14" fill="#7a5c16"/>
+    <rect x="62" y="6" width="28" height="10" rx="3" fill="url(#hg2${k})"/>
+    <rect x="55" y="8.6" width="9" height="4.4" rx="2" fill="#c9a227"/>
+    <rect x="55" y="9.6" width="2.4" height="2.4" rx="1.2" fill="#1a1308"/>
+  </g>
+  <rect x="63" y="26" width="24" height="16" rx="2" fill="url(#hg2${k})"/>
+  <rect x="58" y="40" width="34" height="12" rx="1" fill="#20160a"/>
+  <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#hg1${k})" stroke="rgba(201,162,39,.45)"/>
+  <rect x="34" y="52" width="82" height="182" rx="8" fill="url(#hgl${k})"/>
+  <rect x="42" y="112" width="66" height="60" fill="none" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="132" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
+  <text x="75" y="152" text-anchor="middle" font-family="Amiri, serif" font-size="12" fill="#e8cf8f">موصلي</text>
+  <line x1="52" y1="160" x2="98" y2="160" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="230" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
+  return `<div class="hcol"><div class="hb" onclick="heroSpray()" role="img" aria-label="${isAr() ? 'زجاجة موصلي' : 'MOSULI bottle'}">${svg}<canvas class="mist"></canvas></div>${tickerHTML()}</div>`;
+}
+
+function tickerHTML() {
+  const all = DB.products.filter(p => p.active);
+  if (!all.length) return '';
+  const want = Math.min(24, all.length), step = all.length / want;
+  const pick = Array.from({ length: want }, (_, i) => all[Math.floor(i * step)]);
+  const item = p => `<a class="mqi" href="#/p/${esc(p.id)}"><span class="mqimg">${pimg(p, 40, 66)}</span><span class="mqt"><b>${esc(pname(p))}</b><i>${isAr() ? 'من' : 'from'} ${nf(minPrice(p))} ${cur()}</i></span></a>`;
+  const one = pick.map(item).join('');
+  return `<div class="mq" dir="ltr" aria-label="${isAr() ? 'عطورنا' : 'Our perfumes'}"><div class="mqtrack" style="--mqd:${Math.max(40, want * 3.2)}s">${one}<span class="mqdup" aria-hidden="true">${one}</span></div></div>`;
+}
+
+let _mistRun = 0;
+function heroSpray() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const hb = document.querySelector('.hb'); if (!hb) return;
+  const cv = hb.querySelector('canvas.mist'), pump = hb.querySelector('.pump'), svg = hb.querySelector('.hsvg');
+  if (!cv || !svg || hb._busy) return; hb._busy = true;
+  pump.classList.remove('press'); void pump.getBoundingClientRect(); pump.classList.add('press');
+  const r = svg.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(r.width * 3), H = Math.round(r.height * 0.9);
+  const ox = r.width * 2 - 0, oy = r.height * 0.08;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.style.left = (-r.width * 2) + 'px'; cv.style.top = (-r.height * 0.05) + 'px';
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const sx = r.width * 2 + (56 / 150) * r.width, sy = r.height * 0.05 + (11 / 250) * r.height;
+  const ps = [], T0 = performance.now() + 140, N = 130, S = r.width / 250;
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI + (Math.random() - 0.5) * 0.55 - 0.18;
+    ps.push({ t: T0 + Math.random() * 380, a, v: (80 + Math.random() * 170) * S, sz: (1.2 + Math.random() * 2) * S, gr: (8 + Math.random() * 17) * S, life: 650 + Math.random() * 700, hue: Math.random() });
+  }
+  const run = ++_mistRun;
+  function frame(now) {
+    if (run !== _mistRun || !cv.isConnected) { hb._busy = false; return; }
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; let alive = 0;
+    for (const p of ps) {
+      const age = now - p.t; if (age < 0) { alive++; continue; } if (age > p.life) continue; alive++;
+      const u = age / p.life, e = 1 - Math.pow(1 - u, 2.2), d = p.v * e * 0.9;
+      const x = sx + Math.cos(p.a) * d, y = sy + Math.sin(p.a) * d + 22 * S * u * u - 6 * S * Math.sin(u * 3.1);
+      const rad = p.sz + p.gr * e, al = (1 - u) * (1 - u) * 0.3;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      const col = p.hue > 0.55 ? '238,200,105' : (p.hue > 0.2 ? '246,222,150' : '255,240,200');
+      gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fill();
+    }
+    if (alive) requestAnimationFrame(frame); else { g.clearRect(0, 0, W, H); hb._busy = false; }
+  }
+  requestAnimationFrame(frame);
+}
+function heroInit() {
+  const hb = document.querySelector('.hb'); if (!hb) return;
+  const mq = document.querySelector('.mq');
+  if (mq && !mq._b) {
+    mq._b = 1;
+    const pause = on => mq.classList.toggle('paused', on);
+    mq.addEventListener('touchstart', () => pause(true), { passive: true });
+    ['touchend', 'touchcancel'].forEach(ev => mq.addEventListener(ev, () => setTimeout(() => pause(false), 1200), { passive: true }));
+  }
+  if (!UI._sprayed) { UI._sprayed = true; setTimeout(heroSpray, 900); }
+}
