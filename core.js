@@ -11,12 +11,12 @@ const dateAr = ts => new Date(ts).toLocaleDateString('ar-EG', { day: '2-digit', 
 const timeAr = ts => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
 const GOVS = [
-  ['القاهرة', 60], ['الجيزة', 60], ['القليوبية', 65], ['الإسكندرية', 70], ['الدقهلية', 75],
-  ['الشرقية', 75], ['الغربية', 75], ['المنوفية', 75], ['البحيرة', 75], ['كفر الشيخ', 80],
-  ['دمياط', 80], ['بورسعيد', 80], ['الإسماعيلية', 80], ['السويس', 80], ['الفيوم', 85],
-  ['بني سويف', 85], ['المنيا', 85], ['أسيوط', 90], ['سوهاج', 90], ['قنا', 95],
-  ['الأقصر', 95], ['أسوان', 100], ['البحر الأحمر', 110], ['مطروح', 110], ['شمال سيناء', 120],
-  ['جنوب سيناء', 120], ['الوادي الجديد', 120]
+  ['القاهرة', 20], ['الجيزة', 20], ['القليوبية', 20], ['الإسكندرية', 20], ['الدقهلية', 20],
+  ['الشرقية', 20], ['الغربية', 20], ['المنوفية', 20], ['البحيرة', 20], ['كفر الشيخ', 20],
+  ['دمياط', 20], ['بورسعيد', 20], ['الإسماعيلية', 20], ['السويس', 20], ['الفيوم', 20],
+  ['بني سويف', 20], ['المنيا', 20], ['أسيوط', 20], ['سوهاج', 20], ['قنا', 20],
+  ['الأقصر', 20], ['أسوان', 20], ['البحر الأحمر', 20], ['مطروح', 20], ['شمال سيناء', 20],
+  ['جنوب سيناء', 20], ['الوادي الجديد', 20]
 ];
 
 const PERMS = ['orders', 'products', 'coupons', 'shipping', 'customers', 'reports', 'team', 'settings'];
@@ -24,7 +24,7 @@ const PERMS = ['orders', 'products', 'coupons', 'shipping', 'customers', 'report
 function seed() {
   return {
     settings: {
-      name: 'MOSULI', nameAr: 'موصلي', wa: '201000000000', freeShip: 1500, currency: 'ج.م',
+      name: 'MOSULI', nameAr: 'موصلي', wa: '201000000000', freeShip: 1000, currency: 'ج.م',
       demo: true, hero: { kicker: 'مجموعة ٢٠٢٦', title: 'عِطرٌ يُروى كما تُروى الحكايات', sub: 'زيوت عطرية مركّزة مستوحاة من عبَق بغداد العباسية: عنبر، مسك، زعفران، وخشب الصندل. معتّقة بعناية، وتوصلك لباب البيت.' }
     },
     products: [
@@ -87,7 +87,7 @@ function seedOrders(d) {
       return { pid, ml, qty, price: v.price, name: p.ar };
     });
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-    const ship = (d.shipping.find(s => s.gov === gov) || { fee: 80 }).fee;
+    const ship = (d.shipping.find(s => s.gov === gov) || { fee: 20 }).fee;
     const no = 1038 + i;
     return { id: 'seed' + i, no: String(no), ts, customer: { name, phone, gov, city: '', address: '—', notes: '' }, items: lines, subtotal, discount: 0, ship, total: subtotal + ship, pay, status, history: [{ status, ts }] };
   };
@@ -107,7 +107,7 @@ const I18N = {
     shop: 'المتجر', collections: 'المجموعات', best: 'الأكثر مبيعًا', about: 'عن موصلي', faq: 'الأسئلة', contact: 'تواصل',
     search: 'بحث', account: 'حسابي', cart: 'السلة', home: 'الرئيسية',
     discover: 'اكتشف المجموعة', bestBtn: 'الأكثر مبيعًا',
-    heroNote: 'تركيز عالٍ • معتّق بعناية • دفعة محدودة',
+    heroNote: 'تركيز عالٍ • معتّق بعناية',
     trust1: 'الدفع عند الاستلام', trust1s: 'تدفع لما يوصلك', trust2: 'توصيل ٢-٤ أيام', trust2s: 'لكل محافظات مصر',
     trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استرجاع ١٤ يومًا', trust4s: 'مع تستر مجاني ٥ مل',
     collection: 'المجموعة', collectionSub: 'اختياراتنا من كل قسم', allProducts: 'كل العطور',
@@ -120,7 +120,7 @@ const I18N = {
     sortNew: 'الأحدث', sortLow: 'الأرخص', sortHigh: 'الأغلى',
     from: 'من', available: 'متاح', out: 'نفد',
     size: 'الحجم', qty: 'الكمية', addCart: 'أضف للسلة', added: 'تمت الإضافة للسلة',
-    codNote: 'الدفع عند الاستلام متاح · التوصيل ٢-٤ أيام عمل · شحن مجاني فوق {n} ج.م',
+    codNote: 'الدفع عند الاستلام متاح · التوصيل ٢-٤ أيام عمل · شحن ٢٠ ج.م، ومجاني للطلبات من {n} ج.م',
     top: 'المقدمة', heart: 'القلب', base: 'القاعدة',
     acc1: 'التركيز والثبات', acc1v: 'عالٍ', acc2: 'المكونات', acc2v: 'زيوت عطرية، كحول عطري',
     acc3: 'الشحن والاسترجاع', acc3v: '٢-٤ أيام · استرجاع ١٤ يومًا', related: 'ممكن يعجبك كمان',
@@ -145,7 +145,7 @@ const I18N = {
     shop: 'Shop', collections: 'Collections', best: 'Bestsellers', about: 'About', faq: 'FAQ', contact: 'Contact',
     search: 'Search', account: 'Account', cart: 'Cart', home: 'Home',
     discover: 'Discover the collection', bestBtn: 'Bestsellers',
-    heroNote: 'High concentration • carefully aged • limited batch',
+    heroNote: 'High concentration • carefully aged',
     trust1: 'Cash on delivery', trust1s: 'Pay when it arrives', trust2: '2-4 day delivery', trust2s: 'All over Egypt',
     trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day returns', trust4s: 'With a free 5 ml tester',
     collection: 'The collection', collectionSub: 'Our picks from every section', allProducts: 'All perfumes',
@@ -158,7 +158,7 @@ const I18N = {
     sortNew: 'Newest', sortLow: 'Price up', sortHigh: 'Price down',
     from: 'from', available: 'In stock', out: 'Sold out',
     size: 'Size', qty: 'Quantity', addCart: 'Add to cart', added: 'Added to cart',
-    codNote: 'Cash on delivery available · 2-4 working days · free shipping over {n} EGP',
+    codNote: 'Cash on delivery available · 2-4 working days · shipping 20 EGP, free on orders from {n} EGP',
     top: 'Top', heart: 'Heart', base: 'Base',
     acc1: 'Concentration', acc1v: 'High', acc2: 'Ingredients', acc2v: 'Perfume oils, perfumer alcohol',
     acc3: 'Shipping & returns', acc3v: '2-4 days · 14-day returns', related: 'You may also like',
@@ -236,7 +236,7 @@ function storeShell(parts) {
 function headerHTML() {
   const nav = [['#/', 'home'], ['#/shop', 'shop'], ['#/shop?g=unisex', 'collections'], ['#/shop?sort=best', 'best']];
   return `
-  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> ${t('freeShip')} ${isAr() ? 'للطلبات فوق' : 'over'} ${nf(DB.settings.freeShip)} ${DB.settings.currency}</div>
+  <div class="bar">${t('trust1')} <span>•</span> ${t('trust2')} <span>•</span> ${t('freeShip')} ${isAr() ? 'للطلبات من' : 'on orders from'} ${nf(DB.settings.freeShip)} ${DB.settings.currency}</div>
   <header>
     <a class="brand" href="#/"><b>موصلي</b><span>MOSULI</span></a>
     <nav>${nav.map(([h, k], i) => `<a href="${h}" class="${i === 0 && !UI.route ? 'on' : ''}">${t(k)}</a>`).join('')}</nav>
@@ -288,7 +288,7 @@ function cartDiscount(sub) {
 function shipFeeFor(gov, subAfterDiscount) {
   if (subAfterDiscount >= DB.settings.freeShip) return 0;
   const row = DB.shipping.find(s => s.gov === gov && s.active !== false);
-  return row ? row.fee : 80;
+  return row ? row.fee : 20;
 }
 function addToCart(pid, ml, qty) {
   const p = DB.products.find(x => x.id === pid); if (!p) return;

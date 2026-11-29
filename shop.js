@@ -162,7 +162,7 @@ function viewCart() {
       <div class="pb">
         <div class="li"><span>${t('subtotal')}</span><span>${nf(sub)} ${cur()}</span></div>
         ${disc ? `<div class="li"><span>${t('discount')} (${esc(DB.cart.coupon)})</span><span style="color:var(--ok)">− ${nf(disc)}</span></div>` : ''}
-        <div class="li"><span>${t('ship')} — ${esc(gov)}</span><span>${ship ? nf(ship) : t('freeShip')}</span></div>
+        <div class="li"><span>${t('ship')}</span><span>${ship ? nf(ship) : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
         ${items.length ? offerBox() + policyBox() : ''}
         ${toFree > 0 && items.length ? `<div class="hint" style="margin:8px 0">${t('addMore', { n: nf(toFree) })}</div>` : ''}
@@ -221,7 +221,7 @@ function viewCheckout() {
         ${items.map(i => { const p = DB.products.find(x => x.id === i.pid); const v = p.variants.find(x => x.ml === i.ml); return `<div class="li"><span>${esc(pname(p))} ${i.ml}ml × ${i.qty}</span><span>${nf(v.price * i.qty)}</span></div>`; }).join('')}
         <div class="li" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>${t('subtotal')}</span><span>${nf(sub)}</span></div>
         ${disc ? `<div class="li"><span>${t('discount')}</span><span style="color:var(--ok)">− ${nf(disc)}</span></div>` : ''}
-        <div class="li"><span>${t('ship')} — ${esc(gov)}</span><span>${ship ? nf(ship) : t('freeShip')}</span></div>
+        <div class="li"><span>${t('ship')}</span><span>${ship ? nf(ship) : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
       </div>
     </div>
