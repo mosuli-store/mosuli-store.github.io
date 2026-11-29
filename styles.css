@@ -315,3 +315,4 @@ tr:hover td{background:rgba(201,162,39,.03)}
 .st.returned{color:#c9b8e0;border-color:rgba(170,140,210,.4);background:rgba(170,140,210,.1)}
 
 .bar{text-align:center}.bar .nw{font-style:normal;display:inline-block}
+@media (max-width:560px){.bar span:last-of-type{display:none}.bar .nw{display:block}}
