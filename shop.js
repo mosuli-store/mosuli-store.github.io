@@ -9,7 +9,7 @@ function viewHome() {
   return `
   <div class="hero pat">
     <div>
-      <div class="kicker">${esc(s.hero.kicker)}</div>
+      <div class="kicker">${isAr() ? 'منذ ٢٠٢٦' : 'Since 2026'}</div>
       <h1>${isAr() ? s.hero.title.replace('الحكايات', '<em>الحكايات</em>') : 'A scent told the way <em>stories</em> are told'}</h1>
       <p>${isAr() ? esc(s.hero.sub) : 'Concentrated perfume oils inspired by Abbasid Baghdad: amber, musk, saffron and sandalwood. Carefully aged and delivered to your door.'}</p>
       <div class="cta"><a class="btn" href="#/shop">${t('discover')}</a><a class="btn ghost" href="#/shop?sort=best">${t('bestBtn')}</a></div>
@@ -377,7 +377,7 @@ function tickerHTML() {
   if (!all.length) return '';
   const want = Math.min(24, all.length), step = all.length / want;
   const pick = Array.from({ length: want }, (_, i) => all[Math.floor(i * step)]);
-  const item = p => `<a class="mqi" href="#/p/${esc(p.id)}"><span class="mqimg">${pimg(p, 96, 140)}</span><span class="mqt"><b>${esc(pname(p))}</b></span></a>`;
+  const item = p => `<a class="mqi" href="#/p/${esc(p.id)}"><span class="mqimg">${pimg(p, 96, 140).replace('loading="lazy"', 'loading="eager"')}</span><span class="mqt"><b>${esc(pname(p))}</b></span></a>`;
   const one = pick.map(item).join('');
   return `<div class="mq" dir="ltr" aria-label="${isAr() ? 'عطورنا' : 'Our perfumes'}"><div class="mqtrack" style="--mqd:${Math.max(40, want * 3.2)}s">${one}<span class="mqdup" aria-hidden="true">${one}</span></div></div>`;
 }
