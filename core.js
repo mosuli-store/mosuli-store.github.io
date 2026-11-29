@@ -372,7 +372,7 @@ function pimg(p, w, h) {
 }
 let _imgObs, _imgQ = [], _imgBusy = 0;
 function imgPump() {
-  while (_imgBusy < 3 && _imgQ.length) {
+  while (_imgBusy < 6 && _imgQ.length) {
     const el = _imgQ.shift(); const cid = el.dataset.cid; _imgBusy++;
     (IMG[cid] !== undefined ? Promise.resolve(IMG[cid]) : cloudGet(CLOUD.view + '?select=image_url&id=eq.' + encodeURIComponent(cid) + '&limit=1').then(r => (r[0] && r[0].image_url) || '').catch(() => ''))
       .then(u => { IMG[cid] = u; if (u && el.isConnected) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { if (el.isConnected) el.replaceChildren(im); }; im.src = u; } })
@@ -384,7 +384,7 @@ function lazyImages() {
   if (!els.length) return;
   if (!('IntersectionObserver' in window)) { els.forEach(e => { _imgQ.push(e); }); imgPump(); return; }
   _imgObs = _imgObs || new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { _imgObs.unobserve(en.target); _imgQ.push(en.target); imgPump(); } }), { rootMargin: '300px' });
-  els.forEach(e => _imgObs.observe(e));
+  els.forEach(e => { if (e.closest('.mq')) { _imgQ.push(e); } else _imgObs.observe(e); }); imgPump();
 }
 const _render0 = render;
 render = function () { _render0(); lazyImages(); if (typeof heroInit === 'function') heroInit(); };
