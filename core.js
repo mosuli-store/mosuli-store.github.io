@@ -403,7 +403,7 @@ function productCard(p) {
       ${ag ? `<div class="refl">${esc(ag)}</div>` : ''}
       <div class="sizes">${p.variants.map(v => `<span class="${v.stock ? '' : 'out'}">${v.ml}ml</span>`).join('')}</div>
       ${offerBadge(minVar(p))}
-      <div class="price"><b>${t('from')} ${nf(minPrice(p))} ${cur()}${offerOn(minVar(p)) ? ` <s>${nf(regOf(minVar(p)))}</s>` : ''}</b><i>${totalStock(p) ? t('available') : t('out')}</i></div>
+      <div class="price"><b>${t('from')} ${nf(minPrice(p))} ${cur()}${offerOn(minVar(p)) ? ` <s>${nf(regOf(minVar(p)))} ${cur()}</s>` : ''}</b><i>${totalStock(p) ? t('available') : t('out')}</i></div>
     </div>
   </div>`;
 }
