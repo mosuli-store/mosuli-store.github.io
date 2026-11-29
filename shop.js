@@ -353,22 +353,22 @@ function heroBottle() {
   <linearGradient id="hgl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.16)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
   <ellipse cx="75" cy="238" rx="52" ry="7" fill="rgba(0,0,0,.55)"/>
   <g class="pump">
-    <rect x="73.2" y="29" width="3.6" height="12" fill="#cfd3d8"/>
-    <rect x="68" y="22" width="14" height="8" rx="2.4" fill="url(#hg3${k})"/>
-    <rect x="60.5" y="24.2" width="8" height="2.8" rx="1.4" fill="#b9bec6"/>
-    <rect x="60" y="24.8" width="1.8" height="1.4" fill="#0c0a10"/>
+    <rect x="67.5" y="43" width="15" height="9" rx="4.5" fill="url(#hg3${k})"/>
+    <rect x="64.6" y="46" width="4" height="2.6" rx="1.3" fill="#b9bec6"/>
+    <circle cx="64.9" cy="47.3" r="1" fill="#0c0a10"/>
   </g>
-  <rect x="68.5" y="55" width="13" height="14" fill="#d9dde2" opacity=".55"/>
-  <rect x="65" y="40" width="20" height="5" rx="1.5" fill="url(#hg3${k})"/>
-  <rect x="63" y="44" width="24" height="12" rx="1.5" fill="url(#hg3${k})"/>
-  <g stroke="rgba(0,0,0,.28)" stroke-width=".8"><line x1="64" y1="46" x2="64" y2="56"/><line x1="68" y1="46" x2="68" y2="56"/><line x1="72" y1="46" x2="72" y2="56"/><line x1="76" y1="46" x2="76" y2="56"/><line x1="80" y1="46" x2="80" y2="56"/><line x1="84" y1="46" x2="84" y2="56"/><line x1="88" y1="46" x2="88" y2="56"/></g>
-  <path d="M42 80 Q42 66 56 64 L94 64 Q108 66 108 80 L108 232 Q108 236 104 236 L46 236 Q42 236 42 232 Z" fill="url(#hg1${k})" stroke="rgba(201,162,39,.45)"/>
-  <path d="M42 80 Q42 66 56 64 L94 64 Q108 66 108 80 L108 232 Q108 236 104 236 L46 236 Q42 236 42 232 Z" fill="url(#hgl${k})"/>
-  <rect x="48" y="118" width="54" height="58" fill="none" stroke="rgba(201,162,39,.35)"/>
-  <text x="75" y="138" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
-  <text x="75" y="157" text-anchor="middle" font-family="Amiri, serif" font-size="12" fill="#e8cf8f">موصلي</text>
-  <line x1="56" y1="165" x2="94" y2="165" stroke="rgba(201,162,39,.35)"/>
-  <text x="75" y="228" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
+  <rect x="63" y="51" width="24" height="12" rx="2" fill="url(#hg3${k})"/>
+  <g stroke="rgba(0,0,0,.3)" stroke-width=".8"><line x1="67" y1="52" x2="67" y2="62"/><line x1="71" y1="52" x2="71" y2="62"/><line x1="75" y1="52" x2="75" y2="62"/><line x1="79" y1="52" x2="79" y2="62"/><line x1="83" y1="52" x2="83" y2="62"/></g>
+  <rect x="67" y="62" width="16" height="16" fill="#cfd3d8" opacity=".5"/>
+  <path d="M30 120 Q30 92 56 86 L66 78 L84 78 L94 86 Q120 92 120 120 L120 218 Q120 238 100 238 L50 238 Q30 238 30 218 Z" fill="url(#hg1${k})" stroke="rgba(232,207,143,.55)" stroke-width="1.2"/>
+  <path d="M30 120 Q30 92 56 86 L66 78 L84 78 L94 86 Q120 92 120 120 L120 218 Q120 238 100 238 L50 238 Q30 238 30 218 Z" fill="url(#hgl${k})"/>
+  <path d="M40 124 Q40 100 58 95 L58 228 Q40 228 40 214 Z" fill="rgba(255,255,255,.07)"/>
+  <path d="M75 86 L75 238 M52 92 L40 150 M98 92 L110 150" stroke="rgba(255,255,255,.08)" fill="none"/>
+  <rect x="45" y="124" width="60" height="58" fill="none" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="144" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="3.4" fill="#e8cf8f">MOSULI</text>
+  <text x="75" y="163" text-anchor="middle" font-family="Amiri, serif" font-size="12" fill="#e8cf8f">موصلي</text>
+  <line x1="58" y1="170" x2="92" y2="170" stroke="rgba(201,162,39,.35)"/>
+  <text x="75" y="215" text-anchor="middle" font-family="Cairo, sans-serif" font-size="7.5" letter-spacing="1.5" fill="rgba(232,207,143,.55)">EAU DE PARFUM</text></svg>`;
   return `<div class="hcol"><div class="hb" onclick="heroSpray()" role="img" aria-label="${isAr() ? 'زجاجة موصلي' : 'MOSULI bottle'}">${svg}<canvas class="mist"></canvas></div>${tickerHTML()}</div>`;
 }
 
@@ -396,7 +396,7 @@ function heroSpray() {
   cv.style.left = (-r.width * 2) + 'px'; cv.style.top = (-r.height * 0.05) + 'px';
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const sx = r.width * 2 + (60 / 150) * r.width, sy = r.height * 0.05 + (25.6 / 250) * r.height;
+  const sx = r.width * 2 + (64 / 150) * r.width, sy = r.height * 0.05 + (47.3 / 250) * r.height;
   const ps = [], T0 = performance.now() + 140, N = 520, S = r.width / 250;
   for (let i = 0; i < N; i++) {
     const a = Math.PI + (Math.random() - 0.5) * 0.7 - 0.12;
