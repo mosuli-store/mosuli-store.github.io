@@ -46,11 +46,21 @@ function homeSections(all) {
 }
 
 const PAGE = 24;
+function famTokens(p) { const a = String(p.famAr || '').split('•').map(x => x.trim()).filter(Boolean), e = String(p.famEn || '').split('•').map(x => x.trim()); return a.map((x, i) => ({ ar: x, en: e[i] || x })); }
+function famList() { const m = {}; DB.products.filter(p => p.active).forEach(p => famTokens(p).forEach(t => { m[t.ar] = m[t.ar] || { ar: t.ar, en: t.en, n: 0 }; m[t.ar].n++; })); return Object.values(m).sort((a, b) => b.n - a.n || a.ar.localeCompare(b.ar, 'ar')); }
+function priceList() { return [...new Set(DB.products.filter(p => p.active).flatMap(p => p.variants.map(v => Number(v.price))))].sort((a, b) => a - b); }
+function onFam(v) { UI.fam = v; UI.limit = PAGE; shopRefresh(); }
+function onMaxp(v) { UI.maxp = Number(v) || 0; UI.limit = PAGE; shopRefresh(); }
+function shopRefresh() { const el = $('#plist'); if (el) { el.innerHTML = shopListHTML(); lazyImages(); } const c = $('#fcount'); if (c) c.textContent = shopCountTxt(); const r = $('#fclear'); if (r) r.style.display = (UI.fam || UI.maxp) ? '' : 'none'; }
+function shopCountTxt() { const n = shopFiltered().length; return isAr() ? arDigits(n) + ' عطر' : n + ' perfumes'; }
+function clearFilters() { UI.fam = ''; UI.maxp = 0; UI.limit = PAGE; render(); }
 function shopFiltered() {
   const q = new URLSearchParams((location.hash.split('?')[1] || ''));
   const g = q.get('g') || ''; const sort = q.get('sort') || 'new';
   let list = DB.products.filter(p => p.active);
   if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => inSection(p, g));
+  if (UI.fam) list = list.filter(p => famTokens(p).some(t => t.ar === UI.fam));
+  if (UI.maxp) list = list.filter(p => p.variants.some(v => Number(v.price) <= UI.maxp));
   if ((UI.q || '').trim()) list = srchRank(list, UI.q);
   if (sort === 'low') list = list.slice().sort((a, b) => minPrice(a) - minPrice(b));
   if (sort === 'high') list = list.slice().sort((a, b) => minPrice(b) - minPrice(a));
@@ -78,6 +88,9 @@ function viewShop() {
     </div>
     <div class="filters">${chip('', t('filterAll'))}${chip('men', t('men'))}${chip('women', t('women'))}${chip('unisex', t('unisex'))}
       <input class="sbox" type="search" placeholder="${isAr() ? 'ابحث عن عطر…' : 'Search…'}" value="${esc(UI.q || '')}" oninput="onSearch(this.value)" aria-label="${t('search')}"></div>
+    <div class="ffil"><select aria-label="${isAr() ? 'العائلة العطرية' : 'Scent family'}" onchange="onFam(this.value)"><option value="">${isAr() ? 'كل العائلات العطرية' : 'All scent families'}</option>${famList().map(f => `<option value="${esc(f.ar)}" ${UI.fam === f.ar ? 'selected' : ''}>${esc(isAr() ? f.ar : f.en)} (${isAr() ? arDigits(f.n) : f.n})</option>`).join('')}</select>
+      <select aria-label="${isAr() ? 'السعر' : 'Price'}" onchange="onMaxp(this.value)"><option value="0">${isAr() ? 'أي سعر' : 'Any price'}</option>${priceList().map(x => `<option value="${x}" ${UI.maxp === x ? 'selected' : ''}>${isAr() ? 'حتى ' + nf(x) + ' ' + cur() : 'Up to ' + nf(x) + ' ' + cur()}</option>`).join('')}</select>
+      <span class="hint" id="fcount">${shopCountTxt()}</span><button class="btn sm ghost" id="fclear" style="${(UI.fam || UI.maxp) ? '' : 'display:none'}" onclick="clearFilters()">${isAr() ? 'مسح الفلاتر' : 'Clear filters'}</button></div>
     <div id="plist">${shopListHTML()}</div>
     <div style="height:40px"></div>
   </div>`;
@@ -92,7 +105,7 @@ function viewProduct(id) {
   return `
   <div class="crumb"><a href="#/">${t('home')}</a> / <a href="#/shop">${t('shop')}</a> / ${esc(pname(p))}</div>
   <div class="pdp">
-    <div class="gallery">${saleRibbon(p)}${pimg(p, 300, 480)}</div>
+    <div class="gallery">${saleRibbon(p)}${pimg(p, 300, 480)}${wishBtn(p.id)}</div>
     <div>
       <h1>${esc(pname(p))}</h1>
       <div class="en">${esc(p.en)} · EAU DE PARFUM</div>
@@ -164,7 +177,7 @@ function viewCart() {
         <div class="li"><span>${t('ship')}</span><span>${ship ? nf(ship)+' '+cur() : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
         ${items.length ? offerBox() + policyBox() : ''}
-        ${toFree > 0 && items.length ? `<div class="hint" style="margin:8px 0">${t('addMore', { n: nf(toFree) })}</div>` : ''}
+        ${items.length ? freeBar(after) : ''}
         <div class="field" style="margin-top:12px"><label>${t('coupon')}</label>
           <div class="row2"><input id="cpn" placeholder="MOSULI10" value="${esc(DB.cart.coupon || '')}"><button class="btn ghost sm" onclick="applyCoupon()">${t('apply')}</button></div>
         </div>
@@ -1259,3 +1272,28 @@ function retItemsPaint() {
 function retStep(k, d) { const l = (RF.lines || []).find(x => x.key === k); if (!l) return; RF.sel = RF.sel || {}; RF.sel[k] = Math.max(0, Math.min(l.left, (RF.sel[k] || 0) + d)); retItemsPaint(); }
 function retAll() { RF.sel = {}; (RF.lines || []).forEach(l => { if (l.left) RF.sel[l.key] = l.left; }); retItemsPaint(); }
 function prodName(id) { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; }
+
+function freeBar(after) {
+  const F = Number(DB.settings.freeShip) || 0; if (!F) return '';
+  const left = Math.max(0, F - after), pct = Math.min(100, Math.round(after / F * 100));
+  const txt = left > 0 ? (isAr() ? 'باقي <b>' + nf(left) + ' ' + cur() + '</b> ويبقى الشحن مجاني' : '<b>' + nf(left) + ' ' + cur() + '</b> left for free shipping') : (isAr() ? 'الشحن مجاني على طلبك' : 'Your order has free shipping');
+  return `<div class="fbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="ft">${txt}</div><div class="fb"><i style="width:${pct}%"></i></div></div>`;
+}
+/* ===== wishlist (saved on this device) ===== */
+const WISH_KEY = 'mosuli_wish';
+function wishGet() { try { const a = JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
+function wishCount() { const ids = new Set((DB.products || []).filter(p => p.active).map(p => String(p.id))); return wishGet().filter(x => ids.has(x)).length; }
+function wishBtn(id) { const on = wishGet().includes(String(id)); return `<button type="button" class="wish ${on ? 'on' : ''}" data-w="${esc(id)}" onclick="event.stopPropagation();wishTog('${esc(id)}')" aria-pressed="${on}" aria-label="${isAr() ? (on ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة') : (on ? 'Remove from wishlist' : 'Add to wishlist')}">${on ? '♥' : '♡'}</button>`; }
+function wishTog(id) {
+  id = String(id); let a = wishGet(); const on = a.includes(id); a = on ? a.filter(x => x !== id) : a.concat(id);
+  try { localStorage.setItem(WISH_KEY, JSON.stringify(a)); } catch (e) { }
+  if (/^#\/wishlist/.test(location.hash)) { render(); return; }
+  document.querySelectorAll('.wish[data-w="' + id + '"]').forEach(b => { b.classList.toggle('on', !on); b.textContent = on ? '♡' : '♥'; b.setAttribute('aria-pressed', String(!on)); });
+  const c = document.getElementById('wcnt'); if (c) { const n = wishCount(); c.textContent = n ? ' ' + n : ''; }
+}
+function viewWishlist() {
+  const ids = wishGet(); const list = ids.map(i => DB.products.find(p => String(p.id) === i && p.active)).filter(Boolean);
+  return `<div class="wrap" style="padding-top:26px"><div class="sechead"><div><h2>${isAr() ? 'المفضلة' : 'Wishlist'}</h2><div class="sub">${isAr() ? 'العطور اللي حفظتها على الجهاز ده.' : 'Perfumes you saved on this device.'}</div></div></div>
+    ${list.length ? `<div class="grid">${list.map(productCard).join('')}</div>` : `<div class="empty">${isAr() ? 'لسه ما حفظتش أي عطر. اضغط القلب ♡ على أي عطر عشان تحفظه هنا.' : 'No saved perfumes yet. Tap the heart on any perfume to save it here.'}<br><br><a class="btn" href="#/shop">${isAr() ? 'تصفح العطور' : 'Browse perfumes'}</a></div>`}
+    <div style="height:40px"></div></div>`;
+}
