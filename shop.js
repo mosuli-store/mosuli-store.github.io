@@ -965,7 +965,7 @@ function tonePick(i) {
 /* In-app music (APK only). Starts about 3 s after the opening spray sound ends (spray at ~0.9 s, sound ~0.9 s). Player by the app agent. */
 function mosMusicInit() {
 (function(){
- var A=window.MosuliAndroid;if(!A||!A.musicPlay||window.__mosMusic)return;window.__mosMusic=1;
+ var A=window.MosuliAndroid;if(!A||!A.musicPlay||window.__mosMusic)return;window.__mosMusic=1;document.documentElement.classList.add('hasmusic');
  var NAMES=['سكينة الرياض','عود وقانون','ناي الفيوم','ناي صوفي','ليالي المغرب'];
  function st(){try{return JSON.parse(A.musicState())}catch(e){return{track:0,vol:.35,muted:false,playing:false}}}
  var css=document.createElement('style');css.textContent='#mm-b{position:fixed;bottom:16px;left:14px;z-index:90;width:42px;height:42px;border-radius:50%;border:1px solid rgba(201,162,74,.6);background:rgba(17,17,19,.92);color:#c9a24a;font-size:20px;line-height:40px;text-align:center;padding:0;cursor:pointer}#mm-p{position:fixed;bottom:66px;left:14px;z-index:91;width:230px;max-width:calc(100vw - 28px);background:#151517;border:1px solid rgba(201,162,74,.5);border-radius:14px;padding:12px;color:#eee;font-family:inherit;direction:rtl;display:none;box-shadow:0 8px 30px rgba(0,0,0,.6)}#mm-p.on{display:block}#mm-p h4{margin:0 0 8px;font-size:14px;color:#c9a24a}#mm-p input[type=range]{width:100%;margin:6px 0 10px}#mm-p .t{display:block;width:100%;text-align:right;background:none;border:0;color:#ddd;padding:7px 4px;font-size:13px;font-family:inherit;border-radius:8px;cursor:pointer}#mm-p .t.a{background:rgba(201,162,74,.18);color:#fff}#mm-p .m{display:flex;justify-content:space-between;align-items:center;font-size:13px}';
@@ -973,8 +973,9 @@ function mosMusicInit() {
  var b=document.createElement('button');b.id='mm-b';b.setAttribute('aria-label','الموسيقى');document.body.appendChild(b);
  var p=document.createElement('div');p.id='mm-p';document.body.appendChild(p);
  function paint(){var s=st();b.textContent=(s.muted||s.vol<=0.001)?'\uD83D\uDD07':'\uD83D\uDD0A';
-  p.innerHTML='<h4>الموسيقى</h4><div class="m"><span>الصوت</span><button class="t" id="mm-m" style="width:auto;padding:4px 10px">'+(s.muted?'تشغيل':'كتم')+'</button></div><input type="range" id="mm-v" min="0" max="100" value="'+Math.round(s.vol*100)+'">'+NAMES.map(function(n,i){return'<button class="t'+(i===s.track?' a':'')+'" data-i="'+i+'">'+n+'</button>'}).join('');
+  p.innerHTML='<h4>الصوت</h4><div class="m" style="margin-bottom:8px"><span>مؤثرات الرش والتنبيهات</span><button class="t" id="mm-fx" style="width:auto;padding:4px 10px">'+(sndOn()?'كتم':'تشغيل')+'</button></div><div class="m" style="margin-bottom:2px"><span>الموسيقى</span></div><div class="m"><span>الصوت</span><button class="t" id="mm-m" style="width:auto;padding:4px 10px">'+(s.muted?'تشغيل':'كتم')+'</button></div><input type="range" id="mm-v" min="0" max="100" value="'+Math.round(s.vol*100)+'">'+NAMES.map(function(n,i){return'<button class="t'+(i===s.track?' a':'')+'" data-i="'+i+'">'+n+'</button>'}).join('');
   p.querySelector('#mm-v').oninput=function(){A.musicVolume(this.value/100);var s2=st();b.textContent=(s2.muted||s2.vol<=0.001)?'\uD83D\uDD07':'\uD83D\uDD0A'};
+  p.querySelector('#mm-fx').onclick=function(){sndToggle();paint()};
   p.querySelector('#mm-m').onclick=function(){A.musicMute(!st().muted);paint()};
   [].forEach.call(p.querySelectorAll('.t[data-i]'),function(x){x.onclick=function(){A.musicTrack(+x.dataset.i);A.musicPlay();paint()}})}
  b.onclick=function(){paint();p.classList.toggle('on')};
