@@ -212,7 +212,7 @@ function render() {
     app.innerHTML = '<div class="empty">حصل خطأ في العرض: ' + esc(e.message) + '</div>';
   }
   window.scrollTo(0, 0);
-  const c = $('#cartCount'); if (c) c.textContent = cartCount();
+  const c = $('#cartCount'); if (c) { c.textContent = cartCount(); if (c.parentElement) c.parentElement.classList.toggle('z', !cartCount()); }
 }
 
 function storeShell(parts) {
@@ -251,7 +251,7 @@ function headerHTML() {
       <button onclick="srchOpen()" title="بحث" aria-label="بحث" class="srchbtn">🔍 بحث</button>
       <button onclick="toggleLang()" title="language">${isAr() ? 'EN' : 'ع'}</button>
       <a href="${DB.live ? (typeof authUser === 'function' && authUser() ? '#/account' : '#/login') : '#/track'}" style="color:inherit">${t('account')}</a>
-      <button class="cartbtn" onclick="go('#/cart')">${t('cart')} (<b id="cartCount">${cartCount()}</b>)</button>
+      <button class="cartbtn${cartCount() ? '' : ' z'}" onclick="go('#/cart')" aria-label="${t('cart')}" title="${t('cart')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2 11h10.4l2-8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg><b id="cartCount">${cartCount()}</b></button>
     </div>
   </header>`;
 }
@@ -307,7 +307,9 @@ function addToCart(pid, ml, qty) {
   const have = line ? line.qty : 0;
   if (have + qty > v.stock) { toast(isAr() ? 'الكمية المتاحة ' + v.stock : 'Only ' + v.stock + ' left'); return; }
   if (line) line.qty += qty; else DB.cart.items.push({ pid, ml, qty });
-  save(); render(); toast(t('added'));
+  save(); render();
+  /* the bottle flying to the cart is the confirmation; the text toast is only for reduced-motion */
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) toast(t('added'));
 }
 function setQty(idx, qty) {
   const it = DB.cart.items[idx]; if (!it) return;

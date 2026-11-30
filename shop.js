@@ -184,7 +184,8 @@ function viewCart() {
         <button class="btn wide" style="margin-top:10px" ${items.length ? '' : 'disabled'} onclick="go('#/checkout')">${t('checkout')}</button>
       </div>
     </div>
-  </div>`;
+  </div>
+  ${suggestedCarts()}`;
 }
 function cartSig() { return (DB.cart.items || []).map(i => i.pid + ':' + i.ml + ':' + i.qty).join(','); }
 function cpItems() { return DB.cart.items.map(i => ({ product_id: (DB.products.find(p => p.id === i.pid) || {}).cid || i.pid, size_ml: i.ml, qty: i.qty })); }
@@ -1349,4 +1350,50 @@ function pageTitle() {
   document.title = t;
   setMeta('meta[property="og:title"]', 'content', t);
   if (v === 'p') { const p = (DB.products || []).find(q => String(q.id) === String(parts[1]) || String(q.cid) === String(parts[1])); const im = document.querySelector('.pdp .gallery img'); if (p && im && im.src) setMeta('meta[property="og:image"]', 'content', im.src); }
+}
+
+/* ===== suggested carts: ready-made sets built only from the live catalog and real prices ===== */
+function bundleLine(p) {
+  const vs = (p.variants || []).filter(v => v.stock > 0); if (!vs.length) return null;
+  const v = vs.find(x => x.ml === 50) || vs.slice().sort((a, b) => a.ml - b.ml)[0];
+  return { p, v, ml: v.ml, price: v.price };
+}
+function suggestedList() {
+  const best = p => (p.badgeAr === 'الأكثر مبيعًا' ? 0 : 1);
+  const act = (DB.products || []).filter(p => p.active !== false).map(p => ({ p, l: bundleLine(p) })).filter(x => x.l).sort((a, b) => best(a.p) - best(b.p));
+  const by = g => act.filter(x => x.p.gender === g).map(x => x.l);
+  const out = [];
+  const mk = (ar, en, lines) => { if (lines.length >= 2) out.push({ ar, en, lines }); };
+  mk('سلة رجالي', 'Men\'s set', by('men').slice(0, 3));
+  mk('سلة حريمي', 'Women\'s set', by('women').slice(0, 3));
+  mk('سلة للجنسين', 'Unisex set', by('unisex').slice(0, 3));
+  const mix = ['men', 'women', 'unisex'].map(g => by(g)[0]).filter(Boolean);
+  mk('سلة مشكّلة', 'Mixed set', mix);
+  return out;
+}
+let _bund = [];
+function suggestedCarts() {
+  _bund = suggestedList(); if (!_bund.length) return '';
+  const F = Number(DB.settings.freeShip) || 0;
+  return `<section class="bundles"><div class="sechead"><div><h2>${isAr() ? 'سلات مقترحة' : 'Suggested carts'}</h2><div class="sub">${isAr() ? 'مجموعات جاهزة من عطورنا. أضفها للسلة بضغطة واحدة وعدّل الكمية براحتك.' : 'Ready-made sets from our range. Add one with a tap and change quantities as you like.'}</div></div></div>
+  <div class="bgrid">${_bund.map((b, i) => {
+    const tot = b.lines.reduce((s, l) => s + l.price, 0);
+    return `<div class="bcard"><h3>${isAr() ? b.ar : b.en}</h3>
+      <div class="bth">${b.lines.map(l => `<div class="bi">${pimg(l.p, 56, 78)}<span>${esc(pname(l.p))}</span><small>${l.ml}${isAr() ? ' مل' : ' ml'} · ${nf(l.price)} ${cur()}</small></div>`).join('')}</div>
+      <div class="bft"><b>${nf(tot)} ${cur()}</b>${F && tot >= F ? `<span class="bfree">${isAr() ? 'شحن مجاني' : 'Free shipping'}</span>` : ''}</div>
+      <button class="btn wide" onclick="addBundle(${i})">${isAr() ? 'أضف السلة كلها' : 'Add all to cart'}</button></div>`;
+  }).join('')}</div></section>`;
+}
+function addBundle(i) {
+  const b = _bund[i]; if (!b) return;
+  let added = 0, skipped = 0;
+  b.lines.forEach(l => {
+    const p = (DB.products || []).find(x => x.id === l.p.id); const v = p && p.variants.find(x => x.ml === l.ml);
+    const line = DB.cart.items.find(x => x.pid === l.p.id && x.ml === l.ml); const have = line ? line.qty : 0;
+    if (!v || v.stock <= have) { skipped++; return; }
+    if (line) line.qty += 1; else DB.cart.items.push({ pid: l.p.id, ml: l.ml, qty: 1 }); added++;
+  });
+  save(); render();
+  toast(added ? (isAr() ? (added === 1 ? 'تمت إضافة عطر واحد للسلة' : 'تمت إضافة ' + added + ' عطور للسلة') : added + ' perfume(s) added to cart') + (skipped ? (isAr() ? ' (بعضها غير متاح بالكمية)' : ' (some not available in that quantity)') : '') : (isAr() ? 'الكمية المتاحة وصلت للحد' : 'Maximum available quantity reached'));
+  const cb = document.querySelector('.cartbtn'); if (cb) { cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); }
 }

@@ -54,16 +54,19 @@
   function fly(sn) {
     const cart = document.querySelector('.cartbtn');
     if (!sn || !cart) return setTimeout(bump, 80);
-    const img = { currentSrc: sn.src, src: sn.src }, a = sn.a, c = cart.getBoundingClientRect();
-    if (!a.width || !a.height) return setTimeout(bump, 80);
-    const s = Math.min(70 / a.width, 70 / a.height, 1), w = a.width * s, h = a.height * s;
-    const f = document.createElement('img'); f.src = img.currentSrc || img.src; f.className = 'flyimg';
-    f.style.cssText = 'left:' + (a.left + a.width / 2 - w / 2) + 'px;top:' + (a.top + a.height / 2 - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px';
+    const a = sn.a, c = cart.getBoundingClientRect();
+    if (!a.width || !a.height || !c.width) return setTimeout(bump, 80);
+    const k = Math.min(84 / a.width, 84 / a.height, 1), w = a.width * k, h = a.height * k;
+    const f = document.createElement('img'); f.src = sn.src; f.className = 'flyimg';
+    const sx = a.left + a.width / 2, sy = a.top + a.height / 2, ex = c.left + c.width / 2, ey = c.top + c.height / 2;
+    f.style.cssText = 'left:' + (sx - w / 2) + 'px;top:' + (sy - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px';
     document.body.appendChild(f);
-    const dx = c.left + c.width / 2 - (a.left + a.width / 2), dy = c.top + c.height / 2 - (a.top + a.height / 2);
     if (!f.animate) { f.remove(); return bump(); }
-    const an = f.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 - 40) + 'px) scale(.7)', opacity: 1, offset: .55 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.18)', opacity: .25 }], { duration: 650, easing: 'cubic-bezier(.5,0,.75,.4)' });
-    const done = () => { f.remove(); bump(); }; an.onfinish = done; an.oncancel = done; setTimeout(() => { if (f.parentNode) done(); }, 1200);
+    /* smooth arc: quadratic curve whose control point sits above the line */
+    const cx = (sx + ex) / 2, cy = Math.min(sy, ey) - 110, N = 16, kf = [];
+    for (let n = 0; n <= N; n++) { const t = n / N, u = 1 - t; const x = u * u * sx + 2 * u * t * cx + t * t * ex, y = u * u * sy + 2 * u * t * cy + t * t * ey; kf.push({ transform: 'translate(' + (x - sx) + 'px,' + (y - sy) + 'px) scale(' + (1 - 0.8 * t) + ') rotate(' + (t * 18) + 'deg)', opacity: t > .9 ? 1 - (t - .9) * 6 : 1 }); }
+    const an = f.animate(kf, { duration: 750, easing: 'cubic-bezier(.4,.1,.5,1)' });
+    const done = () => { f.remove(); bump(); }; an.onfinish = done; an.oncancel = done; setTimeout(() => { if (f.parentNode) done(); }, 1400);
   }
   function wrap() {
     if (typeof addToCart === 'function' && !addToCart.__a) {
