@@ -631,15 +631,19 @@ function viewForgot() {
   return authFrame('نسيت كلمة السر',
     `<p class="hint">اكتب إيميلك وهنبعتلك كود.</p>${fld('a_email', 'الإيميل', 'email', 'name@example.com', 'dir="ltr"')}<button class="btn wide" onclick="doForgot()">إرسال الكود</button>`);
 }
+function viewOrders() {
+  const a = authUser(); if (!a) { UI._next = '#/orders'; return viewLogin(); }
+  return `<div class="wrap" style="max-width:820px;padding-top:26px">
+    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
+    <div class="panel" style="margin-top:16px"><div class="ph"><b>الطلبات</b><a class="btn sm ghost" href="#/track">تتبع طلب برقمه</a></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
+}
 function viewAccount() {
   const a = authUser(); if (!a) return viewLogin();
   const u = a.user || {};
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
-    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>
-    <div id="aordbox" style="margin-top:18px;border-top:1px solid var(--line,rgba(232,207,143,.25));padding-top:14px"><div class="ph" style="margin-bottom:10px"><b>الطلبات</b></div><div id="aord"><div class="hint">جاري التحميل...</div></div></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
-    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
+    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
 </div>`;
 }
 const nextAfterLogin = () => { const n = UI._next || '#/'; UI._next = null; go(n); };
@@ -814,7 +818,7 @@ const RET_ERR = {
 const RF = { photos: [], method: 'vodafone_cash', busy: false };
 function viewReturnForm(no) {
   if (!authUser()) { UI._next = '#/return/' + no; return viewLogin(); }
-  return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/account" class="hint">رجوع</a></div><div class="pb">
+  return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/orders" class="hint">رجوع</a></div><div class="pb">
     <div class="okbox" style="margin-bottom:12px">الشروط: خلال ١٤ يومًا من الاستلام، والمنتج مغلق ولم يُستخدم وفي عبوته الأصلية. بعد التحقق نرسل المبلغ عن طريق فودافون كاش أو إنستاباي. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
     <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
     <div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea id="r_det" rows="2" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
@@ -888,7 +892,7 @@ async function retSubmit(no) {
   RF.busy = true;
   const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, details: det || null, photos: RF.photos });
   RF.busy = false;
-  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retDl = r.deadline || ''; go('#/account'); return; }
+  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retDl = r.deadline || ''; go('#/orders'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }
 
@@ -1185,7 +1189,7 @@ function orderDetail(o, rx, st) {
 }
 
 function goOrders() {
-  if (typeof authUser === 'function' && authUser()) { UI._scrollOrders = true; if (location.hash === '#/account') { render(); } else go('#/account'); }
-  else if (DB.live) { UI._next = '#/account'; UI._scrollOrders = true; go('#/login'); }
+  if (typeof authUser === 'function' && authUser()) go('#/orders');
+  else if (DB.live) { UI._next = '#/orders'; go('#/login'); }
   else go('#/track');
 }

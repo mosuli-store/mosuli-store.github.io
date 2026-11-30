@@ -231,6 +231,7 @@ function storeShell(parts) {
   else if (view === 'register') body = viewRegister();
   else if (view === 'forgot') body = viewForgot();
   else if (view === 'account') body = viewAccount();
+  else if (view === 'orders') body = viewOrders();
   else if (view === 'return') body = viewReturnForm(parts[1]);
   else if (view === 'returns') body = viewReturns();
   else if (view === 'admin') body = adminShell([]);
