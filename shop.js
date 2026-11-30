@@ -639,7 +639,7 @@ function viewAccount() {
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
-    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}</div></div>
+    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${toneHTML()}</div></div>
     ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
@@ -875,6 +875,7 @@ function notifFix() {
 }
 window.onNotif = function () { notifCards(); };
 window.onResume = function () { notifCards(); };
+window.onAppResume = function () { notifCards(); };
 ['focus', 'visibilitychange', 'pageshow'].forEach(e => addEventListener(e, () => { if (!document.hidden) notifCards(); }));
 setTimeout(() => {
   const st = notifSt(); if (!st) return;
@@ -884,3 +885,16 @@ setTimeout(() => {
 }, 1800);
 
 setInterval(() => { if (!document.hidden && window.MosuliAndroid && MosuliAndroid.notifStatus) notifCards(); }, 2500);
+
+/* Notification tone chooser (APK only) */
+const TONES = ['رنين هادئ', 'رشة عطر (١)', 'رشة عطر (٢)', 'رشة عطر (٣)'];
+function toneCur() { try { return Number(MosuliAndroid.getNotifTone()); } catch (e) { return 1; } }
+function toneHTML() {
+  if (!(window.MosuliAndroid && MosuliAndroid.getNotifTone && MosuliAndroid.setNotifTone)) return '';
+  const c = toneCur();
+  return `<div id="tonebox" style="margin-top:14px"><b style="display:block;margin-bottom:8px">🔔 نغمة الإشعارات</b>${TONES.map((n, i) => `<button type="button" class="btn sm ${i === c ? '' : 'ghost'}" style="margin:0 0 6px 6px" onclick="tonePick(${i})">${i === c ? '✓ ' : ''}${n}</button>`).join('')}</div>`;
+}
+function tonePick(i) {
+  try { MosuliAndroid.setNotifTone(i); if (MosuliAndroid.previewNotifTone) MosuliAndroid.previewNotifTone(i); } catch (e) { }
+  const b = document.getElementById('tonebox'); if (b) b.outerHTML = toneHTML();
+}
