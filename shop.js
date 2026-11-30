@@ -849,3 +849,37 @@ function verLine() {
 }
 
 setTimeout(pageSounds, 0);
+
+/* Notification / background permission cards (Android app only, via the MosuliAndroid bridge) */
+function notifSt() {
+  try { if (!(window.MosuliAndroid && MosuliAndroid.notifStatus)) return null; const r = MosuliAndroid.notifStatus(); return typeof r === 'string' ? JSON.parse(r) : r; } catch (e) { return null; }
+}
+const NOTIF_WHY = { PERMISSION_DENIED: 'الإشعارات مقفولة لأنك لم تسمح للتطبيق بإرسال إشعارات.', APP_BLOCKED: 'الإشعارات متوقفة للتطبيق من إعدادات الهاتف.', CHANNEL_OFF: 'قناة الإشعارات متوقفة في إعدادات التطبيق.' };
+function notifCards() {
+  const st = notifSt(); let box = document.getElementById('ncards');
+  if (!st) { if (box) box.remove(); return; }
+  let h = '';
+  if (st.enabled === false || (st.reason && st.reason !== 'OK')) {
+    const why = NOTIF_WHY[st.reason] || 'الإشعارات غير مفعّلة.';
+    h += `<div class="ncard"><b>🔔 فعّل الإشعارات</b><span>التنبيهات: غير مفعّلة. ${why}</span><button class="btn sm" onclick="notifFix()">${st.canAsk && st.reason === 'PERMISSION_DENIED' ? 'السماح بالإشعارات' : 'فتح إعدادات الإشعارات'}</button></div>`;
+  }
+  if (st.battery === false || st.autostart === false) {
+    h += `<div class="ncard"><b>🔋 اسمح للتطبيق بالعمل في الخلفية</b><span>${st.battery === false ? 'الهاتف ممكن يوقف التطبيق في الخلفية فلا توصلك الإشعارات وهو مقفول.' : 'التشغيل التلقائي للتطبيق غير مفعّل.'}</span>${st.battery === false ? '<button class="btn sm" onclick="try{MosuliAndroid.openBatterySettings()}catch(e){}">السماح بالعمل في الخلفية</button>' : ''}${st.autostart === false ? ' <button class="btn sm ghost" onclick="try{MosuliAndroid.openAutostartSettings()}catch(e){}">التشغيل التلقائي</button>' : ''}</div>`;
+  }
+  if (!h) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'ncards'; box.setAttribute('dir', 'rtl'); const hd = document.querySelector('header'); if (hd && hd.parentNode) hd.parentNode.insertBefore(box, hd.nextSibling); else document.body.prepend(box); }
+  if (box.innerHTML !== h) box.innerHTML = h;
+}
+function notifFix() {
+  const st = notifSt() || {};
+  try { if (st.canAsk && st.reason === 'PERMISSION_DENIED' && MosuliAndroid.requestNotifPermission) MosuliAndroid.requestNotifPermission(); else MosuliAndroid.openNotificationSettings(); } catch (e) { }
+}
+window.onNotif = function () { notifCards(); };
+window.onResume = function () { notifCards(); };
+['focus', 'visibilitychange', 'pageshow'].forEach(e => addEventListener(e, () => { if (!document.hidden) notifCards(); }));
+setTimeout(() => {
+  const st = notifSt(); if (!st) return;
+  let asked = ''; try { asked = localStorage.getItem('mosuli_notif_asked'); } catch (e) { }
+  if (st.reason === 'PERMISSION_DENIED' && st.canAsk && asked !== '1') { try { localStorage.setItem('mosuli_notif_asked', '1'); MosuliAndroid.requestNotifPermission(); } catch (e) { } }
+  notifCards();
+}, 1800);
