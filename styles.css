@@ -321,3 +321,6 @@ tr:hover td{background:rgba(201,162,39,.03)}
 textarea{width:100%}
 
 .snd{position:absolute;top:0;inset-inline-end:6px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(212,175,90,.5);background:rgba(0,0,0,.45);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+
+#ptr{position:fixed;top:0;left:50%;z-index:9998;background:#14110c;color:var(--gold2,#e6c36a);border:1px solid rgba(212,175,90,.5);border-radius:20px;padding:8px 18px;font-size:13px;pointer-events:none;opacity:0;transition:transform .15s,opacity .15s;transform:translate(-50%,-46px)}
+html,body{overscroll-behavior-y:contain}

@@ -480,9 +480,14 @@ function orderStateHTML(r, no, phone) {
   else if (st === 'Shipped') extra = `<div class="hint">${isAr() ? 'الطلب اتشحن ومينفعش يتلغي، تقدر ترجعه بعد الاستلام.' : 'The order has shipped and cannot be cancelled. You can return it after delivery.'} <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
   else if (st === 'Delivered') extra = `<div class="hint">${isAr() ? 'لو عايز ترجّع الطلب، ادخل على حسابك وابعت طلب إرجاع خلال ١٤ يوم من الاستلام.' : 'To return the order, open your account and send a return request within 14 days of delivery.'} <a href="#/account" style="color:var(--gold2)">${isAr() ? 'حسابي' : 'My account'}</a> · <a href="#/returns" style="color:var(--gold2)">${isAr() ? 'سياسة الاسترجاع' : 'Returns policy'}</a></div>`;
   else if (st === 'Cancelled') extra = `<div class="hint">${isAr() ? 'تم إلغاء الطلب.' : 'This order was cancelled.'}</div>`;
-  return `<div class="stbox"><div class="li"><span>${t('status')}</span><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span></div>${steps}${extra}<div id="cmsg" class="cmsg"></div></div>`;
+  const inv = r.inv ? `<div class="li"><span>${isAr() ? 'كود الفاتورة' : 'Invoice code'}</span><span dir="ltr" style="letter-spacing:1px">${esc(r.inv)}</span></div>` : '';
+  return `<div class="stbox">${inv}<div class="li"><span>${t('status')}</span><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span></div>${steps}${extra}<div id="cmsg" class="cmsg"></div></div>`;
 }
-async function fetchOrderLive(no, phone) { return cloudRpc('get_store_order', { order_no: String(no), phone: String(phone) }); }
+async function fetchOrderLive(no, phone) {
+  const r = await cloudRpc('get_store_order', { order_no: String(no), phone: String(phone) });
+  if (r && r.ok) { try { const v = await cloudRpc('store_invoice_code', { order_no: String(no), phone: String(phone) }); const c = v && v.ok !== false && (v.code || v.invoice_code); if (c) r.inv = String(c); } catch (e) { } }
+  return r;
+}
 async function lstInit() {
   const el = document.getElementById('lst'); if (!el || el._done) return; el._done = 1;
   el.innerHTML = orderStateHTML({ loading: 1 });
@@ -769,3 +774,25 @@ async function retSubmit(no) {
   if (r && r.ok) { RF.photos = []; UI._retDone = no; go('#/account'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }
+
+
+/* Pull-to-refresh: pull down at the top of the page, release to reload the store data */
+(function () {
+  let y0 = null, dy = 0, busy = false, ind = null;
+  const skip = e => /^#\/(checkout|return|register|forgot|login)/.test(location.hash) || (e.target.closest && e.target.closest('input,textarea,select,.sheet,.modal,#bioask,#upd,.mq,canvas'));
+  const mk = () => { if (ind) return ind; ind = document.createElement('div'); ind.id = 'ptr'; ind.setAttribute('dir', 'rtl'); document.body.appendChild(ind); return ind; };
+  const show = (v, txt) => { const d = mk(); d.style.transform = 'translate(-50%,' + (v - 46) + 'px)'; d.style.opacity = Math.min(1, v / 50); d.textContent = txt; };
+  addEventListener('touchstart', e => { if (busy || e.touches.length !== 1 || (window.scrollY || document.documentElement.scrollTop) > 0 || skip(e)) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (y0 == null) return; dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || (window.scrollY || 0) > 0) { if (ind) show(0, ''); return; }
+    show(Math.min(90, dy * 0.5), dy * 0.5 >= 40 ? 'اترك للتحديث' : 'اسحب للتحديث');
+  }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (y0 == null) return; const go = dy * 0.5 >= 40; y0 = null;
+    if (!go) { if (ind) show(0, ''); return; }
+    busy = true; show(46, 'جاري التحديث...');
+    try { if (typeof cloudSync === 'function') await cloudSync(); if (typeof authCheck === 'function') await authCheck(); render(); } catch (e) { }
+    show(0, ''); busy = false;
+  }, { passive: true });
+})();
