@@ -634,7 +634,7 @@ function viewForgot() {
 function viewOrders() {
   const a = authUser(); if (!a) { UI._next = '#/orders'; return viewLogin(); }
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
-    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
+    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. ${UI._retAmt ? ' قيمة الاسترداد: <b>' + nf(UI._retAmt) + ' ' + cur() + '</b>.' : ''} هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>الطلبات</b><a class="btn sm ghost" href="#/track">تتبع طلب برقمه</a></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
 function viewAccount() {
@@ -764,7 +764,7 @@ async function aordInit() {
   const a = authUser(); if (!a) return;
   const [r, rr] = await Promise.all([authApi.orders(a.token), cloudRpc('account_my_returns', { token: a.token })]);
   if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); go('#/login'); return; }
-  const RM = {}; (Array.isArray(rr) ? rr : (rr && (rr.returns || rr.items)) || []).forEach(x => { const k = String(x.order_no || x.no || ''); if (k && !RM[k]) RM[k] = x; });
+  const RM = {}, RMA = {}; (Array.isArray(rr) ? rr : (rr && (rr.returns || rr.items)) || []).forEach(x => { const k = String(x.order_no || x.no || ''); if (k && !RM[k]) RM[k] = x; if (k) (RMA[k] = RMA[k] || []).push(x); });
   let list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
   if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; retPanel(rr, null); return; }
   list = (list || []).slice();
@@ -783,12 +783,13 @@ async function aordInit() {
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
     const can = !o._kept && (o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing'));
-    const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && rx.admin_note || '';
+    const rxs = (RMA[String(no)] || []).slice().sort((p, q) => String(p.created_at || '').localeCompare(String(q.created_at || '')));
+    const pend = rxs.some(x => x.status === 'pending');
     const delivered = st === 'Delivered' || st === 'تم التسليم';
-    const fin = st === 'Returned' || /^(approved|received|refunded)$/.test(rs);
-    if (fin) return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b>${o.date ? `<div class="hint">${esc(o.date)}</div>` : ''}</div><span class="st returned">تم الاسترجاع</span>${orderDetail(o, rx, st)}</div>`;
-    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((!o._kept && (o.returnable != null ? o.returnable : delivered)) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
-    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b>${o.date ? `<div class="hint">${esc(o.date)}</div>` : ''}</div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</${orderDetail(o, rx, st)}</div>`;
+    const stLab = st === 'Returned' ? 'تم الاسترجاع' : stLabel(st);
+    const retChips = rxs.map(x => `<span class="st ${/^(approved|received|refunded)$/.test(x.status) ? 'returned' : 'ret' + String(x.status).toLowerCase()}">مرتجع: ${RET_AR[x.status] || esc(x.status)}</span>`).join('');
+    const canRet = !o._kept && !pend && st !== 'Returned' && (o.returnable != null ? o.returnable : (delivered && !rxs.length));
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b>${o.date ? `<div class="hint">${esc(o.date)}</div>` : ''}</div><span class="st ${st === 'Returned' ? 'returned' : String(st).toLowerCase()}">${stLab}</span>${retChips}${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${canRet ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : ''}${orderDetail(o, rxs, st)}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
@@ -809,8 +810,9 @@ const RET_HINT = {
   rejected: 'لأي استفسار، تواصل معنا عبر واتساب.'
 };
 const RET_ERR = {
+  NOTHING_TO_RETURN: 'اختر منتجًا واحدًا على الأقل وحدد عدد الزجاجات. أو مفيش حاجة متبقية للإرجاع في الطلب ده.', QTY_EXCEEDS: 'العدد اللي اخترته أكبر من المتبقي للإرجاع في الطلب.', BAD_ITEMS: 'المنتجات المختارة غير صحيحة. ارجع للطلب وجرّب مرة أخرى.',
   NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', REASON_REQUIRED: 'اكتب سبب الاسترجاع.', ORDER_NOT_FOUND: 'الطلب غير موجود في حسابك.',
-  NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.', ALREADY_REQUESTED: 'تم تقديم طلب استرجاع لهذا الطلب قبل كده.', TOO_MANY_PHOTOS: 'الحد الأقصى ٣ صور.',
+  NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.', ALREADY_REQUESTED: 'عندك طلب إرجاع لسه بانتظار المراجعة لهذا الطلب. استنى لحد ما يتراجع.', TOO_MANY_PHOTOS: 'الحد الأقصى ٣ صور.',
   BAD_IMAGE: 'إحدى الصور غير صالحة. جرّب صورة JPG أو PNG أخرى.', RETURN_WINDOW_EXPIRED: 'انتهت مدة الاسترجاع (١٤ يومًا من الاستلام).',
   BAD_REFUND_METHOD: 'اختر طريقة الاسترداد: فودافون كاش أو إنستاباي.', REFUND_ACCOUNT_REQUIRED: 'اكتب رقم أو حساب الاسترداد.',
   NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج.', PHOTO_REQUIRED: 'ارفع صورة واحدة على الأقل للمنتج (حتى ٣ صور).'
@@ -820,6 +822,7 @@ function viewReturnForm(no) {
   if (!authUser()) { UI._next = '#/return/' + no; return viewLogin(); }
   return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/orders" class="hint">رجوع</a></div><div class="pb">
     <div class="okbox" style="margin-bottom:12px">الشروط: خلال ١٤ يومًا من الاستلام، والمنتج مغلق ولم يُستخدم وفي عبوته الأصلية. بعد التحقق نرسل المبلغ عن طريق فودافون كاش أو إنستاباي. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
+    <div id="r_items"><div class="hint">جاري تحميل منتجات الطلب...</div></div>
     <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
     <div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea id="r_det" rows="2" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
     <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><label for="r_photos" class="btn sm" id="r_pick" onclick="return retNative(event)" style="display:inline-block;cursor:pointer">📷 اختيار الصور</label> <span id="r_cnt" class="hint"></span><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div id="r_perr" class="err"></div><div class="hint">حتى ٣ صور واضحة للمنتج وهو مغلق.</div></div>
@@ -886,13 +889,14 @@ async function retSubmit(no) {
   const a = authUser(); if (!a) return go('#/login');
   const reason = gv('r_reason'), det = gv('r_det'), acct = gv('r_acct'), box = document.getElementById('cerr');
   const bad = m => { if (box) box.textContent = m; };
+  const sel = retSel(); if (RF.lines && RF.lines.length && !sel.length) return bad('اختر منتجًا واحدًا على الأقل وحدد عدد الزجاجات اللي عايز ترجعها.');
   if (reason.length < 3) return bad(RET_ERR.REASON_REQUIRED);
   if (!RF.photos.length) return bad(RET_ERR.NO_PHOTO);
   if (RF.method === 'vodafone_cash' ? !/^01[0-9]{9}$/.test(acct) : acct.length < 5) return bad(RF.method === 'vodafone_cash' ? 'رقم فودافون كاش غير صحيح. اكتب رقمًا من 11 رقمًا يبدأ بـ 01.' : 'اكتب رقم أو عنوان إنستاباي.');
   RF.busy = true;
-  const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, details: det || null, photos: RF.photos });
+  const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, details: det || null, photos: RF.photos, items: sel.length ? sel : undefined });
   RF.busy = false;
-  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retDl = r.deadline || ''; go('#/orders'); return; }
+  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retAmt = r.refund_amount != null ? Number(r.refund_amount) : null; UI._retFull = r.full; UI._retDl = r.deadline || ''; go('#/orders'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }
 
@@ -1175,16 +1179,19 @@ function orderDetail(o, rx, st) {
   const idx = flow.indexOf(st);
   const row = (lab, on, cur, t) => `<div style="display:flex;gap:10px;align-items:flex-start;margin:0 0 10px"><span style="flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;border:2px solid var(--gold2);background:${on ? 'var(--gold2)' : 'transparent'};${cur ? 'box-shadow:0 0 0 3px rgba(232,207,143,.3)' : ''}"></span><div><div style="${on ? '' : 'opacity:.5'}">${lab}</div>${t ? `<div class="hint">${esc(fd(t))}</div>` : ''}</div></div>`;
   let h = flow.map((k, i) => row(L[k], i <= idx || idx < 0, i === idx, when[k])).join('');
-  if (rx) {
+  (Array.isArray(rx) ? rx : (rx ? [rx] : [])).forEach((rx, ri, arr) => {
     const f = /^(approved|received|refunded)$/.test(rx.status);
-    h += `<div style="margin:6px 0 8px;color:var(--gold2);font-size:13px"><b>المرتجع</b></div>` + row('تم تقديم طلب المرتجع', true, false, rx.created_at) + row('بانتظار المراجعة', true, rx.status === 'pending', '')
+    h += `<div style="margin:6px 0 8px;color:var(--gold2);font-size:13px"><b>المرتجع${arr.length > 1 ? ' ' + arDigits(ri + 1) : ''}</b></div>` + row('تم تقديم طلب المرتجع', true, false, rx.created_at) + row('بانتظار المراجعة', true, rx.status === 'pending', '')
       + (rx.status === 'rejected' ? row('تم رفض المرتجع', true, true, rx.updated_at || '') : row('تم الاسترجاع', f, f, f ? (rx.updated_at || '') : ''));
     const m = RM_AR[rx.refund_method] || '';
+    const rit = Array.isArray(rx.items) ? rx.items.filter(x => Number(x.qty) > 0) : [];
+    if (rit.length) h += '<div class="hint" style="margin-top:4px"><b>المنتجات المرتجعة:</b>' + rit.map(x => '<div>' + esc(x.name || prodName(x.product) || 'منتج') + ((x.size_ml || x.size) ? ' · ' + esc(arDigits(x.size_ml || x.size)) + ' مل' : '') + ' × ' + esc(arDigits(x.qty)) + '</div>').join('') + '</div>';
     h += (rx.reason ? `<div class="hint">سبب الإرجاع: ${esc(rx.reason)}</div>` : '') + (m ? `<div class="hint">طريقة الاسترداد: ${esc(m)}</div>` : '') + (rx.admin_note ? `<div style="padding:8px;border:1px solid var(--gold2);margin-top:6px"><b>ملاحظة من الإدارة:</b> ${esc(rx.admin_note)}</div>` : '');
-  }
+    if (rx.refund_amount != null && Number(rx.refund_amount) > 0) h += `<div class="hint">مبلغ الاسترداد: <b>${nf(Number(rx.refund_amount))} ${cur()}</b></div>`;
+  });
   const items = o.items || o.lines || []; let it = '';
   const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
-  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => { const nm = x.name || x.name_ar || pn(x.product) || 'منتج', ml = x.size_ml || x.size || x.ml, pr = x.price != null ? Number(x.price) : null; return `<div class="hint">${esc(nm)}${ml ? ' · ' + esc(arDigits(ml)) + ' مل' : ''}${x.qty ? ' × ' + esc(arDigits(x.qty)) : ''}${pr ? ' · ' + nf(pr) + ' ' + cur() : ''}</div>`; }).join('') + (o.shipping != null ? `<div class="hint">الشحن: ${Number(o.shipping) ? nf(Number(o.shipping)) + ' ' + cur() : 'مجاني'}</div>` : '') + '</div>';
+  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => { const nm = x.name || x.name_ar || pn(x.product) || 'منتج', ml = x.size_ml || x.size || x.ml, pr = x.price != null ? Number(x.price) : null; return `<div class="hint">${esc(nm)}${ml ? ' · ' + esc(arDigits(ml)) + ' مل' : ''}${x.qty ? ' × ' + esc(arDigits(x.qty)) : ''}${Number(x.returned_qty) ? ' (اتسترجع ' + esc(arDigits(x.returned_qty)) + ')' : ''}${pr ? ' · ' + nf(pr) + ' ' + cur() : ''}</div>`; }).join('') + (o.shipping != null ? `<div class="hint">الشحن: ${Number(o.shipping) ? nf(Number(o.shipping)) + ' ' + cur() : 'مجاني'}</div>` : '') + '</div>';
   return `<div style="flex:0 0 100%;width:100%"><details style="width:100%;margin-top:4px"><summary style="cursor:pointer;color:var(--gold2);font-size:13px;display:block;text-align:right">تتبع الطلب والتفاصيل${o._kept ? ' (محفوظ على جهازك)' : ''}</summary><div style="padding:10px 4px 0">${it}${h}</div></details></div>`;
 }
 
@@ -1208,3 +1215,45 @@ async function profSave() {
   if (r && r.ok) { const nu = Object.assign({}, u, { name: r.name || name, phone: r.phone || phone }); authSet(Object.assign({}, a, { user: nu })); return say('تم حفظ التعديلات.', true); }
   say(r && AUTH_ERR[r.error] ? AUTH_ERR[r.error] : 'تعذّر حفظ التعديلات. جرّب مرة أخرى أو تواصل معنا عبر واتساب.');
 }
+
+/* ===== partial returns: per-item rows with quantity steppers ===== */
+const lineKey = x => String(x.product) + '|' + String(x.size_ml || x.size || '');
+function retSel() { return (RF.lines || []).map(l => ({ product: l.product, size: l.size, qty: (RF.sel || {})[l.key] || 0 })).filter(x => x.qty > 0); }
+function retLines(o) {
+  const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
+  return (o.items || []).map(x => {
+    const qty = Number(x.qty) || 0, done = Number(x.returned_qty) || 0;
+    return { key: lineKey(x), product: x.product, size: x.size_ml || x.size, name: x.name || pn(x.product) || 'منتج', price: Number(x.price) || 0, qty, done, left: Math.max(0, qty - done) };
+  });
+}
+async function retInit() {
+  const box = document.getElementById('r_items'); if (!box) return;
+  const m = /^#\/return\/(.+)$/.exec(location.hash); if (!m) return; const no = decodeURIComponent(m[1]);
+  if (RF.no !== no) { RF.no = no; RF.lines = null; RF.sel = {}; }
+  if (!RF.lines) {
+    const a = authUser(); if (!a) return;
+    const r = await authApi.orders(a.token);
+    const list = (r && (r.orders || (Array.isArray(r) ? r : null))) || [];
+    const o = list.find(x => String(x.order_no || x.no) === String(no));
+    if (!o || !Array.isArray(o.items) || !o.items.length) { RF.lines = []; box.innerHTML = '<div class="hint">هيتم إرجاع الطلب كاملًا.</div>'; return; }
+    RF.lines = retLines(o); RF.ship = Number(o.shipping) || 0;
+  }
+  retItemsPaint();
+}
+function retItemsPaint() {
+  const box = document.getElementById('r_items'); if (!box || !RF.lines) return;
+  if (!RF.lines.length) return;
+  const rows = RF.lines.map(l => {
+    const n = (RF.sel || {})[l.key] || 0, dis = !l.left;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,rgba(232,207,143,.2));${dis ? 'opacity:.5' : ''}"><div style="flex:1"><b>${esc(l.name)}</b><div class="hint">${l.size ? esc(arDigits(l.size)) + ' مل · ' : ''}${nf(l.price)} ${cur()} للزجاجة · في الطلب: ${esc(arDigits(l.qty))}${l.done ? ' · اتسترجع: ' + esc(arDigits(l.done)) : ''}${dis ? ' · لا يوجد متبقي للإرجاع' : ''}</div></div>
+      <div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn sm ghost" ${dis ? 'disabled' : ''} onclick="retStep('${esc(l.key)}',-1)" aria-label="إنقاص">−</button><b style="min-width:22px;text-align:center">${esc(arDigits(n))}</b><button type="button" class="btn sm ghost" ${dis ? 'disabled' : ''} onclick="retStep('${esc(l.key)}',1)" aria-label="زيادة">+</button></div></div>`;
+  }).join('');
+  const sel = retSel(), cnt = sel.reduce((t, x) => t + x.qty, 0);
+  const full = RF.lines.every(l => !l.left || ((RF.sel || {})[l.key] || 0) === l.left) && cnt > 0;
+  const est = RF.lines.reduce((t, l) => t + l.price * (((RF.sel || {})[l.key]) || 0), 0) + (full ? (RF.ship || 0) : 0);
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>اختر المنتجات اللي عايز ترجعها</b><button type="button" class="btn sm ghost" onclick="retAll()">إرجاع الكل</button></div>${rows}
+    <div class="okbox" style="margin-top:10px">${cnt ? `هترجع ${esc(arDigits(cnt))} من الزجاجات · تقدير الاسترداد: <b>${nf(est)} ${cur()}</b><div class="hint">${full && RF.ship ? 'شامل الشحن لأنك بترجع كل المتبقي من الطلب.' : 'الشحن بيتضاف بس لو رجّعت كل المتبقي من الطلب.'} المبلغ النهائي بيتأكد بعد مراجعة المنتج.</div>` : 'لسه ما اخترتش أي منتج.'}</div>`;
+}
+function retStep(k, d) { const l = (RF.lines || []).find(x => x.key === k); if (!l) return; RF.sel = RF.sel || {}; RF.sel[k] = Math.max(0, Math.min(l.left, (RF.sel[k] || 0) + d)); retItemsPaint(); }
+function retAll() { RF.sel = {}; (RF.lines || []).forEach(l => { if (l.left) RF.sel[l.key] = l.left; }); retItemsPaint(); }
+function prodName(id) { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; }

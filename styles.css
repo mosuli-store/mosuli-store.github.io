@@ -358,3 +358,4 @@ html.hasmusic .snd{display:none}
 .hicons>*{white-space:nowrap}
 @media (max-width:520px){.hicons{gap:9px;font-size:12px}header{gap:8px}.hicons .cartbtn{padding-inline:0}}
 @media (max-width:360px){.hicons{gap:7px;font-size:11.5px}}
+#aord .line .meta{flex:1 1 100%;min-width:0}#aord .line .meta b{overflow-wrap:anywhere}
