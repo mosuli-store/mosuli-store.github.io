@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><script>window.__B="08a1fd91a4";(function(){
 try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}
-function show(j,hard,apk){if(document.getElementById("upd"))return;var d=document.createElement("div");d.id="upd";d.setAttribute("dir","rtl");
+function show(j,hard,apk){if(!window.MosuliAndroid||document.getElementById("upd"))return;var d=document.createElement("div");d.id="upd";d.setAttribute("dir","rtl");
 var box='background:#14101a;border:1px solid #c9a227;color:#efe3c4;padding:18px;max-width:420px;width:100%;text-align:center;font-family:Cairo,sans-serif;font-size:15px;line-height:1.8';
 var bt='background:linear-gradient(135deg,#e8cf8f,#c9a227);color:#1a1308;border:0;padding:10px 22px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;margin:6px';
 var bg='background:none;color:#e8cf8f;border:1px solid #6b5a2a;padding:10px 22px;font-family:inherit;font-size:14px;cursor:pointer;margin:6px';
@@ -15,6 +15,7 @@ function chk(first){fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then
 if(j&&j.apk&&window.MosuliAndroid&&window.MosuliAndroid.getVersionCode){var cur=0;try{cur=Number(window.MosuliAndroid.getVersionCode())}catch(e){}
 if(cur&&cur<Number(j.apk.code)){var ar=Date.parse(j.apk.released||j.released||""),ag=(j.grace_days==null?10:j.grace_days)*86400000,ah=ar&&Date.now()>=ar+ag,ad="";try{ad=localStorage.getItem("__upd_dismiss")}catch(e){}
 if(ah||ad!=="apk"+j.apk.code){var go=function(){show({v:"apk"+j.apk.code},ah,j.apk.url)};if(document.body)go();else document.addEventListener("DOMContentLoaded",go)}return}}
+if(!window.MosuliAndroid){if(j&&j.v&&j.v!==window.__B&&first&&sessionStorage.getItem("__rl")!==j.v){sessionStorage.setItem("__rl",j.v);location.reload()}return}
 if(!j||!j.v||j.v===window.__B)return;
 if(first&&sessionStorage.getItem("__rl")!==j.v){sessionStorage.setItem("__rl",j.v);location.reload();return}
 var rel=Date.parse(j.released||""),g=(j.grace_days==null?10:j.grace_days)*86400000;
