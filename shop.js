@@ -639,7 +639,7 @@ function viewAccount() {
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
     <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
-    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.</div>` : ''}
+    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
 const nextAfterLogin = () => { const n = UI._next || '#/'; UI._next = null; go(n); };
@@ -760,14 +760,14 @@ async function aordInit() {
   const a = authUser(); if (!a) return;
   const [r, rr] = await Promise.all([authApi.orders(a.token), cloudRpc('account_my_returns', { token: a.token })]);
   if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); go('#/login'); return; }
-  const RM = {}; (Array.isArray(rr) ? rr : (rr && (rr.returns || rr.items)) || []).forEach(x => { const k = String(x.order_no || x.no || ''); if (k) RM[k] = x; });
+  const RM = {}; (Array.isArray(rr) ? rr : (rr && (rr.returns || rr.items)) || []).forEach(x => { const k = String(x.order_no || x.no || ''); if (k && !RM[k]) RM[k] = x; });
   const list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
   if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; return; }
   if (!list || !list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
     const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
-    const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && (rx.admin_note || rx.note || rx.admin_response || '');
+    const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && rx.admin_note || '';
     const delivered = st === 'Delivered' || st === 'تم التسليم';
     const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
     return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
@@ -784,13 +784,13 @@ async function acctCancel(no) {
 
 
 /* ---- return request (delivered orders only) ---- */
-const RET_AR = { Pending: 'قيد المراجعة', Requested: 'قيد المراجعة', Open: 'قيد المراجعة', Approved: 'مقبول', Accepted: 'مقبول', Rejected: 'مرفوض', Refunded: 'تم الاسترداد', Closed: 'مغلق' };
+const RET_AR = { pending: 'بانتظار المراجعة', approved: 'تمت الموافقة', rejected: 'مرفوض', received: 'تم استلام المرتجع', refunded: 'تم الاسترداد' };
 const RET_HINT = {
-  Pending: 'طلب الاسترجاع قيد المراجعة. هنراجع حالة المنتج وبعدها نرسل المبلغ.',
-  Requested: 'طلب الاسترجاع قيد المراجعة.', Open: 'طلب الاسترجاع قيد المراجعة.', Approved: 'تم قبول طلب الاسترجاع. هنرسل المبلغ فور التأكد من حالة المنتج.',
-  Accepted: 'تم قبول طلب الاسترجاع. هنرسل المبلغ فور التأكد من حالة المنتج.',
-  Rejected: 'تم رفض طلب الاسترجاع. لأي استفسار، تواصل معنا عبر واتساب.',
-  Refunded: 'تم إرسال المبلغ إليك.'
+  pending: 'طلب الاسترجاع بانتظار المراجعة. هنراجع حالة المنتج وبعدها نتواصل معاك.',
+  approved: 'تمت الموافقة على طلب الاسترجاع.',
+  rejected: 'تم رفض طلب الاسترجاع. لأي استفسار، تواصل معنا عبر واتساب.',
+  received: 'تم استلام المرتجع وجاري التحقق منه.',
+  refunded: 'تم إرسال المبلغ إليك.'
 };
 const RET_ERR = {
   NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', REASON_REQUIRED: 'اكتب سبب الاسترجاع.', ORDER_NOT_FOUND: 'الطلب غير موجود في حسابك.',
@@ -870,7 +870,7 @@ async function retSubmit(no) {
   RF.busy = true;
   const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, details: det, photos: RF.photos });
   RF.busy = false;
-  if (r && r.ok) { RF.photos = []; UI._retDone = no; go('#/account'); return; }
+  if (r && r.ok) { RF.photos = []; UI._retDone = no; UI._retDl = r.deadline || ''; go('#/account'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }
 
@@ -1039,4 +1039,10 @@ function vipStripDraw() {
   if (!d) { d = document.createElement('div'); d.id = 'vipstrip'; f.parentNode.insertBefore(d, f); }
   const it = VS.list.map(v => `<div style="display:inline-flex;align-items:center;gap:8px;margin:0 18px"><img src="${esc(v.avatar || '')}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--gold2)"><span>${esc(v.name || '')}</span></div>`).join('');
   d.innerHTML = `<style>@keyframes vipsc{from{transform:translateX(0)}to{transform:translateX(50%)}}#vipstrip .tr{display:inline-block;white-space:nowrap;animation:vipsc ${Math.max(14, VS.list.length * 6)}s linear infinite}</style><div style="text-align:center;font-size:13px;color:var(--gold2);padding-top:14px">عملاؤنا المميزون ✦</div><div dir="ltr" style="overflow:hidden;padding:12px 0;background:rgba(0,0,0,.25)"><div class="tr" dir="rtl">${it}${it}</div></div>`;
+}
+
+function retDlTxt() {
+  const d = UI._retDl; if (!d) return '';
+  const t = new Date(d); const x = isNaN(t) ? String(d) : t.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+  return ' آخر موعد لتسليم المرتجع: ' + esc(x) + '.';
 }

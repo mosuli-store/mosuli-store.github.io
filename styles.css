@@ -338,3 +338,4 @@ html,body{overscroll-behavior-y:contain}
 .ncard span{opacity:.85;line-height:1.6}
 
 html.hasmusic .snd{display:none}
+.st.retapproved{color:#bcd9a0;border-color:rgba(150,190,120,.4);background:rgba(150,190,120,.1)}.st.retreceived{color:#c9b8e0;border-color:rgba(170,140,210,.4);background:rgba(170,140,210,.1)}
