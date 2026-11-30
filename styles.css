@@ -366,3 +366,21 @@ html.hasmusic .snd{display:none}
 .ffil{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
 .ffil select{background:#120f14;color:inherit;border:1px solid rgba(232,207,143,.35);padding:10px 10px;min-height:42px;font:inherit;max-width:100%;flex:1 1 150px}
 .fbar{margin:10px 0}.fbar .ft{font-size:13px;margin-bottom:6px}.fbar .fb{height:8px;background:rgba(232,207,143,.18);border-radius:6px;overflow:hidden}.fbar .fb i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#e8cf8f);transition:width .3s}
+
+/* touch targets ~40px and one clean sort row (phones) */
+.sortrow{display:flex;gap:8px;align-items:center}
+@media (max-width:760px){
+.sechead{flex-wrap:wrap}
+.sortrow{width:100%;flex-wrap:nowrap}
+.sortrow .chip{flex:1;text-align:center;white-space:nowrap;padding-inline:4px}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px}
+.filters .chip{flex:1 1 auto;text-align:center;white-space:nowrap;padding-inline:8px}
+.filters{gap:8px}
+.hicons>a,.hicons>button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:36px}
+.cartbtn{min-height:40px;display:inline-flex;align-items:center}
+.qty{width:140px!important;padding:0 4px!important}
+.qty button{min-width:40px;min-height:40px;font-size:20px}
+.rm,.hint{display:inline-flex;align-items:center;min-height:40px}
+footer a{padding:10px 0;margin-bottom:0}
+.wishlink{min-width:40px;text-align:center}
+}

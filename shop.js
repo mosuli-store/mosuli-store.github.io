@@ -84,7 +84,7 @@ function viewShop() {
   return `
   <div class="wrap" style="padding-top:26px">
     <div class="sechead"><div><h2>${t('shopTitle')}</h2><div class="sub">${t('shopSub')}</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${sc('new', t('sortNew'))}${sc('low', t('sortLow'))}${sc('high', t('sortHigh'))}</div>
+      <div class="sortrow">${sc('new', t('sortNew'))}${sc('low', t('sortLow'))}${sc('high', t('sortHigh'))}</div>
     </div>
     <div class="filters">${chip('', t('filterAll'))}${chip('men', t('men'))}${chip('women', t('women'))}${chip('unisex', t('unisex'))}
       <input class="sbox" type="search" placeholder="${isAr() ? 'ابحث عن عطر…' : 'Search…'}" value="${esc(UI.q || '')}" oninput="onSearch(this.value)" aria-label="${t('search')}"></div>
