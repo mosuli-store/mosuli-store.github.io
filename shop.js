@@ -793,9 +793,10 @@ const RET_ERR = {
   NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', REASON_REQUIRED: 'اكتب سبب الاسترجاع.', ORDER_NOT_FOUND: 'الطلب غير موجود في حسابك.',
   NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.', ALREADY_REQUESTED: 'تم تقديم طلب استرجاع لهذا الطلب قبل كده.', TOO_MANY_PHOTOS: 'الحد الأقصى ٣ صور.',
   BAD_IMAGE: 'إحدى الصور غير صالحة. جرّب صورة JPG أو PNG أخرى.', RETURN_WINDOW_EXPIRED: 'انتهت مدة الاسترجاع (١٤ يومًا من الاستلام).',
+  BAD_REFUND_METHOD: 'اختر طريقة الاسترداد: فودافون كاش أو إنستاباي.', REFUND_ACCOUNT_REQUIRED: 'اكتب رقم أو حساب الاسترداد.',
   NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج.', PHOTO_REQUIRED: 'ارفع صورة واحدة على الأقل للمنتج (حتى ٣ صور).'
 };
-const RF = { photos: [], method: 'vodafone', busy: false };
+const RF = { photos: [], method: 'vodafone_cash', busy: false };
 function viewReturnForm(no) {
   if (!authUser()) { UI._next = '#/return/' + no; return viewLogin(); }
   return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/account" class="hint">رجوع</a></div><div class="pb">
@@ -803,11 +804,15 @@ function viewReturnForm(no) {
     <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
     <div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea id="r_det" rows="2" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
     <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><label for="r_photos" class="btn sm" id="r_pick" onclick="return retNative(event)" style="display:inline-block;cursor:pointer">📷 اختيار الصور</label> <span id="r_cnt" class="hint"></span><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div id="r_perr" class="err"></div><div class="hint">حتى ٣ صور واضحة للمنتج وهو مغلق.</div></div>
-    <p class="hint">بعد مراجعة حالة المنتج والتأكد منه، نرسل المبلغ عن طريق فودافون كاش أو إنستاباي، وهنتواصل معاك لنعرف الرقم أو الحساب.</p>
+    <div style="font-size:11.5px;color:var(--mut);margin:12px 0 8px">طريقة الاسترداد <i style="color:var(--bad);font-style:normal">*</i></div>
+    <div class="paym ${RF.method === 'vodafone_cash' ? 'on' : ''}" onclick="retMethod('vodafone_cash')"><div class="dot"></div><div><b>فودافون كاش</b></div></div>
+    <div class="paym ${RF.method === 'instapay' ? 'on' : ''}" onclick="retMethod('instapay')"><div class="dot"></div><div><b>إنستاباي</b></div></div>
+    <div class="field" style="margin-top:10px"><label>${RF.method === 'vodafone_cash' ? 'رقم فودافون كاش' : 'رقم أو عنوان إنستاباي'} <i>*</i></label><input id="r_acct" dir="ltr" value="${esc(RF.acct || '')}" oninput="RF.acct=this.value" placeholder="${RF.method === 'vodafone_cash' ? '01xxxxxxxxx' : 'name@instapay أو رقم الموبايل'}"></div>
+    <p class="hint">بعد مراجعة حالة المنتج والتأكد منه، نرسل المبلغ على الرقم أو الحساب اللي كتبته.</p>
     <div id="cerr" class="err"></div>
     <button class="btn wide" style="margin-top:10px" onclick="retSubmit('${esc(no)}')">إرسال طلب الإرجاع</button></div></div></div>`;
 }
-function retMethod(m) { const r = document.getElementById('r_reason'), a = document.getElementById('r_acct'); const keep = { r: r && r.value, a: a && a.value }; RF.method = m; render(); const r2 = document.getElementById('r_reason'); if (r2 && keep.r) r2.value = keep.r; retPrev(); }
+function retMethod(m) { const r = document.getElementById('r_reason'), a = document.getElementById('r_acct'); const d0 = document.getElementById('r_det'); const keep = { r: r && r.value, a: a && a.value, d: d0 && d0.value }; RF.method = m; render(); const r2 = document.getElementById('r_reason'); if (r2 && keep.r) r2.value = keep.r; const d2 = document.getElementById('r_det'); if (d2 && keep.d) d2.value = keep.d; retPrev(); }
 function retPrev() {
   const p = document.getElementById('r_prev'); if (p) p.innerHTML = RF.photos.map((x, i) => `<span style="position:relative"><img src="${x}" style="width:72px;height:72px;object-fit:cover;border:1px solid var(--line)"><b onclick="retDel(${i})" style="position:absolute;top:-6px;inset-inline-end:-6px;background:#b01818;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;cursor:pointer">×</b></span>`).join('');
   const c = document.getElementById('r_cnt'); if (c) c.textContent = RF.photos.length ? 'تم اختيار ' + arDigits(RF.photos.length) + ' من ٣ صور' : 'لم يتم اختيار صور';
@@ -860,14 +865,15 @@ async function retPick(inp) {
 async function retSubmit(no) {
   if (RF.busy) return;
   const a = authUser(); if (!a) return go('#/login');
-  const reason = gv('r_reason'), det = gv('r_det'), box = document.getElementById('cerr');
+  const reason = gv('r_reason'), det = gv('r_det'), acct = gv('r_acct'), box = document.getElementById('cerr');
   const bad = m => { if (box) box.textContent = m; };
   if (reason.length < 3) return bad(RET_ERR.REASON_REQUIRED);
   if (!RF.photos.length) return bad(RET_ERR.NO_PHOTO);
+  if (RF.method === 'vodafone_cash' ? !/^01[0-9]{9}$/.test(acct) : acct.length < 5) return bad(RF.method === 'vodafone_cash' ? 'رقم فودافون كاش غير صحيح. اكتب رقمًا من 11 رقمًا يبدأ بـ 01.' : 'اكتب رقم أو عنوان إنستاباي.');
   RF.busy = true;
-  const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, details: det, photos: RF.photos });
+  const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, details: det || null, photos: RF.photos });
   RF.busy = false;
-  if (r && r.ok) { RF.photos = []; UI._retDone = no; UI._retDl = r.deadline || ''; go('#/account'); return; }
+  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retDl = r.deadline || ''; go('#/account'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }
 
@@ -1104,7 +1110,7 @@ function webTonePick(i) {
   try { localStorage.setItem('mos_tone', String(i)); if (window.MosuliSnd) MosuliSnd.play(['chime', 'spray_a', 'spray_b', 'spray_c', 'voice_a'][i]); } catch (e) { }
   const b = document.getElementById('tonebox'); if (b) b.outerHTML = toneHTML();
 }
-const ST_NOTE = { Confirmed: 'تم تأكيد طلبك', Preparing: 'طلبك قيد التجهيز', Shipped: 'تم شحن طلبك', Delivered: 'تم تسليم طلبك، عطرك وصلك!', Cancelled: 'تم إلغاء الطلب', Returned: 'تم تسجيل الطلب كمرتجع' };
+const ST_NOTE = { Confirmed: 'تم تأكيد طلبك', Preparing: 'طلبك قيد التجهيز', Shipped: 'تم شحن طلبك', Delivered: 'تم تسليم طلبك، عطرك وصلك!', Cancelled: 'تم إلغاء الطلب', Returned: 'تم قبول طلب المرتجع' };
 async function webOrderWatch() {
   if (window.MosuliAndroid || document.hidden || !window.cloudRpc || !DB.live) return;
   const a = authUser(); if (!a) return;
