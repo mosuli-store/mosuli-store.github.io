@@ -618,9 +618,8 @@ function viewLogin() {
 function viewRegister() {
   if (authUser()) return viewAccount();
   if (A.step === 'code') return authFrame('تفعيل الإيميل',
-    `<p class="hint">بعتنالك كود على ${esc(A.email)}. اكتبه هنا.</p>${fld('a_code', 'كود التفعيل', 'text', '', 'inputmode="numeric" dir="ltr"')}
-     <button class="btn wide" onclick="doVerify()">تفعيل الحساب</button>
-     <div style="margin-top:12px;font-size:13px"><a id="rsend" href="javascript:void 0" onclick="doResend()" style="color:var(--gold2)">إعادة إرسال الكود</a></div>`);
+    `<p class="hint">بعتنالك كود من 6 أرقام على <b dir="ltr">${esc(A.email)}</b>. اكتبه هنا.</p>${fld('a_code', 'كود التفعيل', 'text', '', 'inputmode="numeric" dir="ltr"')}
+     <button class="btn wide" onclick="doVerify()">تفعيل الحساب</button>${codeHelpHTML('reg')}`);
   return authFrame('إنشاء حساب',
     `${fld('a_name', 'الاسم', 'text', 'الاسم بالكامل')}${fld('a_email', 'الإيميل', 'email', 'name@example.com', 'dir="ltr"')}${fld('a_phone', 'رقم الموبايل', 'text', '01xxxxxxxxx', 'inputmode="numeric" dir="ltr"')}${fld('a_pass', 'كلمة السر (6 أحرف على الأقل)', 'password', '', 'dir="ltr"')}
      <button class="btn wide" onclick="doRegister()">إنشاء الحساب</button>
@@ -628,8 +627,8 @@ function viewRegister() {
 }
 function viewForgot() {
   if (A.step === 'reset') return authFrame('كلمة سر جديدة',
-    `<p class="hint">بعتنالك كود على ${esc(A.email)}.</p>${fld('a_code', 'الكود', 'text', '', 'inputmode="numeric" dir="ltr"')}${fld('a_pass', 'كلمة السر الجديدة', 'password', '', 'dir="ltr"')}
-     <button class="btn wide" onclick="doReset()">حفظ كلمة السر</button>`);
+    `<p class="hint">بعتنالك كود على <b dir="ltr">${esc(A.email)}</b>.</p>${fld('a_code', 'الكود', 'text', '', 'inputmode="numeric" dir="ltr"')}${fld('a_pass', 'كلمة السر الجديدة', 'password', '', 'dir="ltr"')}
+     <button class="btn wide" onclick="doReset()">حفظ كلمة السر</button>${codeHelpHTML('reset')}`);
   return authFrame('نسيت كلمة السر',
     `<p class="hint">اكتب إيميلك وهنبعتلك كود.</p>${fld('a_email', 'الإيميل', 'email', 'name@example.com', 'dir="ltr"')}<button class="btn wide" onclick="doForgot()">إرسال الكود</button>`);
 }
@@ -705,17 +704,39 @@ async function doVerify() {
   if (r && r.ok && r.token) { authSet(authFromRes(r)); A.step = ''; A.pending = null; nextAfterLogin(); return; }
   setMsg(authErr(r));
 }
-async function doResend() {
-  if (A.sentAt && Date.now() - A.sentAt < 60000) return setMsg('استنى دقيقة قبل ما تطلب كود جديد.');
-  if (!A.pending) { A.step = ''; render(); return; }
-  const r = await authApi.register(A.pending);
+const RESEND_WAIT = 60;
+function codeHelpHTML(kind) {
+  const wa = `https://wa.me/${DB.settings.wa}?text=${encodeURIComponent('مرحبًا، لم يصلني كود التفعيل على الإيميل ' + (A.email || ''))}`;
+  setTimeout(rcTick, 50);
+  return `<div class="hint" style="margin-top:14px;line-height:1.8">📧 لو الكود ما وصلش، شوف في <b>الرسائل غير المرغوب فيها (Spam / Junk)</b> أو تبويب <b>العروض (Promotions)</b>، والمرسل اسمه «موصلي».</div>
+   <div style="margin-top:10px"><button type="button" class="btn sm ghost" id="rsend" onclick="doResend('${kind}')" disabled>إعادة إرسال الكود</button></div>
+   <div style="margin-top:12px;font-size:13px"><a href="javascript:void 0" onclick="A.step='';A.pending=null;render()" style="color:var(--gold2)">الإيميل غلط؟ غيّره</a> · <a href="${wa}" target="_blank" rel="noopener" style="color:var(--gold2)">لسه الكود مجاش؟ كلمنا على واتساب</a></div>`;
+}
+let _rcT = null;
+function rcTick() {
+  clearInterval(_rcT);
+  const upd = () => {
+    const b = document.getElementById('rsend'); if (!b) { clearInterval(_rcT); return; }
+    const left = Math.max(0, RESEND_WAIT - Math.floor((Date.now() - (A.sentAt || 0)) / 1000));
+    b.disabled = left > 0;
+    b.textContent = left > 0 ? 'إعادة الإرسال بعد ' + arDigits(left) + ' ثانية' : 'إعادة إرسال الكود';
+  };
+  upd(); _rcT = setInterval(upd, 1000);
+}
+async function doResend(kind) {
+  if (A.sentAt && Date.now() - A.sentAt < RESEND_WAIT * 1000) return;
+  const b = document.getElementById('rsend'); if (b) { b.disabled = true; b.textContent = 'جاري الإرسال...'; }
+  let r;
+  if (kind === 'reset') r = await authApi.forgot({ email: A.email });
+  else { if (!A.pending) { A.step = ''; render(); return; } r = await authApi.register(A.pending); }
   if (r && r.ok) A.sentAt = Date.now();
-  setMsg(r && r.ok ? 'بعتنالك كود جديد.' : authErr(r), r && r.ok);
+  setMsg(r && r.ok ? 'بعتنالك كود جديد. شوف الـ Spam كمان.' : authErr(r) + ' ممكن تكلمنا على واتساب ونساعدك.', r && r.ok);
+  rcTick();
 }
 async function doForgot() {
   const email = gv('a_email'); if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg(AUTH_ERR.BAD_EMAIL);
   const r = await authApi.forgot({ email });
-  if (r && r.ok) { A.step = 'reset'; A.email = email; render(); return; }
+  if (r && r.ok) { A.step = 'reset'; A.email = email; A.sentAt = Date.now(); render(); return; }
   setMsg(authErr(r));
 }
 async function doReset() {
