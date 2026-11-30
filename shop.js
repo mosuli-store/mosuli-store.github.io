@@ -979,7 +979,7 @@ function mosMusicInit() {
   p.querySelector('#mm-m').onclick=function(){A.musicMute(!st().muted);paint()};
   [].forEach.call(p.querySelectorAll('.t[data-i]'),function(x){x.onclick=function(){A.musicTrack(+x.dataset.i);A.musicPlay();paint()}})}
  b.onclick=function(){paint();p.classList.toggle('on')};
- document.addEventListener('click',function(e){if(!p.contains(e.target)&&e.target!==b)p.classList.remove('on')});
+ document.addEventListener('click',function(e){if(e.target.isConnected&&!p.contains(e.target)&&e.target!==b)p.classList.remove('on')});
  paint();
  setTimeout(function(){try{if(!st().muted)A.musicPlay();paint()}catch(e){}},4800);
 })();
