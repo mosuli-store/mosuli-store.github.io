@@ -768,8 +768,10 @@ async function aordInit() {
     const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
     const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && rx.admin_note || '';
     const delivered = st === 'Delivered' || st === 'تم التسليم';
-    const retBtn = rs ? `<span class="st ret${/^(approved|received|refunded)$/.test(rs) ? 'refunded' : String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
-    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div>${/^(approved|received|refunded)$/.test(rs) ? '' : `<span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>`}${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
+    const fin = st === 'Returned' || /^(approved|received|refunded)$/.test(rs);
+    if (fin) return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st returned">تم الاسترجاع</span></div>`;
+    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
