@@ -109,12 +109,12 @@ const I18N = {
     discover: 'اكتشف المجموعة', bestBtn: 'الأكثر مبيعًا',
     heroNote: 'تركيز عالٍ • معتّق بعناية',
     trust1: 'الدفع عند الاستلام', trust1s: 'تدفع لما يوصلك', trust2: 'توصيل ٢-٤ أيام', trust2s: 'لكل محافظات مصر',
-    trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استرجاع ١٤ يومًا', trust4s: 'مع تستر مجاني ٥ مل',
+    trust3: 'ضمان الأصالة', trust3s: 'تركيز وثبات مضمون', trust4: 'استرجاع ١٤ يومًا', trust4s: 'مع تستر مجاني ٣ مل',
     collection: 'المجموعة', collectionSub: 'اختياراتنا من كل قسم', allProducts: 'كل العطور',
     whyTitle: 'لماذا موصلي', whySub: 'مش مجرد عطر في زجاجة',
     why1: 'تعتيق', why1p: 'كل عطر عندنا بيتعتّق من ٣ شهور لحد ٦ شهور على حسب نوعه، عشان الريحة تستقر وتثبت أكتر.',
     why2: 'تركيز عالٍ', why2p: 'زيوت عطرية خام عالية التركيز، ثبات لأكبر عدد من الساعات',
-    why3: 'أحجام العبوات', why3p: '٥٠ أو ١٠٠ مل، مع تستر مجاني ٥ مل مع كل زجاجة.',
+    why3: 'أحجام العبوات', why3p: '٥٠ أو ١٠٠ مل، مع تستر مجاني ٣ مل مع كل زجاجة.',
     shopTitle: 'كل العطور', shopSub: 'معتّقة بعناية، تركيز عالٍ',
     filterAll: 'الكل', men: 'رجالي', women: 'حريمي', unisex: 'للجنسين', sort: 'ترتيب',
     sortNew: 'الأحدث', sortLow: 'الأرخص', sortHigh: 'الأغلى',
@@ -147,12 +147,12 @@ const I18N = {
     discover: 'Discover the collection', bestBtn: 'Bestsellers',
     heroNote: 'High concentration • carefully aged',
     trust1: 'Cash on delivery', trust1s: 'Pay when it arrives', trust2: '2-4 day delivery', trust2s: 'All over Egypt',
-    trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day returns', trust4s: 'With a free 5 ml tester',
+    trust3: 'Authenticity', trust3s: 'Guaranteed concentration', trust4: '14-day returns', trust4s: 'With a free 3 ml tester',
     collection: 'The collection', collectionSub: 'Our picks from every section', allProducts: 'All perfumes',
     whyTitle: 'Why MOSULI', whySub: 'More than a bottle',
     why1: 'Aging', why1p: 'Every perfume is aged from 3 up to 6 months depending on its type, so the scent settles and lasts.',
     why2: 'High concentration', why2p: 'Highly concentrated raw perfume oils, lasting for as many hours as possible',
-    why3: 'Bottle sizes', why3p: '50 or 100 ml, with a free 5 ml tester in every bottle.',
+    why3: 'Bottle sizes', why3p: '50 or 100 ml, with a free 3 ml tester in every bottle.',
     shopTitle: 'All perfumes', shopSub: 'Carefully aged, high concentration',
     filterAll: 'All', men: 'Men', women: 'Women', unisex: 'Unisex', sort: 'Sort',
     sortNew: 'Newest', sortLow: 'Price up', sortHigh: 'Price down',
@@ -335,16 +335,16 @@ const minPrice = p => Math.min(...p.variants.map(v => v.price));
 const totalStock = p => p.variants.reduce((s, v) => s + v.stock, 0);
 
 const IMG = {};
-const POLICY_AR = 'مع كل زجاجة (٥٠ أو ١٠٠ مل) تستر مجاني حجمه حوالي ٥ مل. جرّب التستر أولًا، ولو لم يعجبك العطر لا تستخدم الزجاجة الكبيرة وأرجعها خلال ١٤ يومًا.';
-const POLICY_EN = 'Every bottle (50 or 100 ml) comes with a free tester of about 5 ml. Try the tester first. If you do not like the scent, do not use the big bottle and return it within 14 days.';
+const POLICY_AR = 'مع كل زجاجة (٥٠ أو ١٠٠ مل) تستر مجاني حجمه حوالي ٣ مل. جرّب التستر أولًا، ولو لم يعجبك العطر لا تستخدم الزجاجة الكبيرة وأرجعها خلال ١٤ يومًا.';
+const POLICY_EN = 'Every bottle (50 or 100 ml) comes with a free tester of about 3 ml. Try the tester first. If you do not like the scent, do not use the big bottle and return it within 14 days.';
 const policyShort = () => isAr() ? POLICY_AR : POLICY_EN;
 function policyBox(extra) {
-  return `<div class="policy ${extra || ''}"><b>${isAr() ? 'تستر مجاني ٥ مل مع كل زجاجة' : 'Free 5 ml tester with every bottle'}</b><span>${esc(policyShort())}</span> <a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a></div>`;
+  return `<div class="policy ${extra || ''}"><b>${isAr() ? 'تستر مجاني ٣ مل مع كل زجاجة' : 'Free 3 ml tester with every bottle'}</b><span>${esc(policyShort())}</span> <a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a></div>`;
 }
 function viewReturns() {
   return isAr() ? `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
   <h1>سياسة الاسترجاع</h1>
-  <h2>١. تستر مجاني مع كل زجاجة</h2><p>مع كل زجاجة حجم ٥٠ أو ١٠٠ مل تصلك عبوة تستر مجانية حجمها حوالي ٥ مل.</p>
+  <h2>١. تستر مجاني مع كل زجاجة</h2><p>مع كل زجاجة حجم ٥٠ أو ١٠٠ مل تصلك عبوة تستر مجانية حجمها حوالي ٣ مل.</p>
   <h2>٢. جرّب التستر أولًا</h2><p>استخدم التستر لتجربة العطر. إذا أعجبك العطر، ابدأ باستخدام الزجاجة الكبيرة.</p>
   <h2>٣. لو لم يعجبك العطر</h2><p>إذا لم يعجبك العطر، أو لأي سبب آخر، لا تستخدم الزجاجة الكبيرة، ويمكنك إرجاعها.</p>
   <h2>٤. شروط الاسترجاع</h2><p>يُقبل الاسترجاع بهذه الشروط: يكون المنتج مغلقًا ولم يُستخدم، وفي عبوته الأصلية، وخلال ١٤ يومًا من تاريخ الاستلام. بعد مرور ١٤ يومًا لا يكون المتجر مسؤولًا.</p>
@@ -355,7 +355,7 @@ function viewReturns() {
   <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a> <a class="btn ghost" href="#/shop">تصفح العطور</a></p></div>`
   : `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
   <h1>Returns & tester policy</h1>
-  <h2>1. Free tester with every bottle</h2><p>Every 50 ml or 100 ml bottle comes with a free tester of about 5 ml.</p>
+  <h2>1. Free tester with every bottle</h2><p>Every 50 ml or 100 ml bottle comes with a free tester of about 3 ml.</p>
   <h2>2. Try the tester first</h2><p>Use the tester to try the scent. If you like it, start using the big bottle.</p>
   <h2>3. If you do not like it</h2><p>If you do not like the scent, or for any other reason, do not use the big bottle and you can return it.</p>
   <h2>4. Return conditions</h2><p>A return is accepted when the product is closed and unused, in its original packaging, within 14 days of delivery. After 14 days the store is not responsible.</p>
@@ -405,7 +405,7 @@ function productCard(p) {
   const ag = agingText(p.aging);
   return `<div class="pcard">
     ${badge ? `<div class="badge">${esc(badge)}</div>` : ''}
-    <div class="art" onclick="go('#/p/${p.id}')">${pimg(p)}</div>
+    <div class="art" onclick="go('#/p/${p.id}')">${saleRibbon(p)}${pimg(p)}</div>
     <div class="body">
       <h3 onclick="go('#/p/${p.id}')">${esc(pname(p))}</h3>
       <div class="en">${esc(isAr() ? p.en : p.ar)}</div>
@@ -429,6 +429,7 @@ function descHtml(d) {
 const regOf = v => v.reg || 0;
 const offerOn = v => regOf(v) > v.price;
 const arDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const saleRibbon = p => p && p.variants && p.variants.some(offerOn) ? `<span class="rib" aria-hidden="true"><b>${isAr() ? 'تخفيض' : 'SALE'}</b></span>` : '';
 const offerBadge = v => offerOn(v) ? `<div class="obadge"><b>${isAr() ? 'عرض الافتتاح' : 'Opening offer'}</b><span>${isAr() ? 'خصم ' + arDigits(regOf(v) - v.price) + ' ج.م' : (regOf(v) - v.price) + ' EGP off'}</span></div>` : '';
 const offerBox = extra => `<div class="offerbox ${extra || ''}"><b>${isAr() ? 'عرض الافتتاح' : 'Grand opening offer'}</b><span>${isAr() ? 'سعر افتتاح المتجر لفترة محدودة' : 'Store opening price for a limited time'}</span></div>`;
 const minVar = p => p.variants.reduce((a, b) => (b.price < a.price ? b : a));

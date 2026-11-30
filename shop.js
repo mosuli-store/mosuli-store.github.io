@@ -93,7 +93,7 @@ function viewProduct(id) {
   return `
   <div class="crumb"><a href="#/">${t('home')}</a> / <a href="#/shop">${t('shop')}</a> / ${esc(pname(p))}</div>
   <div class="pdp">
-    <div class="gallery">${pimg(p, 300, 480)}</div>
+    <div class="gallery">${saleRibbon(p)}${pimg(p, 300, 480)}</div>
     <div>
       <h1>${esc(pname(p))}</h1>
       <div class="en">${esc(p.en)} · EAU DE PARFUM</div>
