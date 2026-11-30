@@ -24,7 +24,7 @@ const PERMS = ['orders', 'products', 'coupons', 'shipping', 'customers', 'report
 function seed() {
   return {
     settings: {
-      name: 'MOSULI', nameAr: 'موصلي', wa: '201000000000', freeShip: 1000, currency: 'ج.م',
+      name: 'MOSULI', nameAr: 'موصلي', wa: '201021282460', freeShip: 1000, currency: 'ج.م',
       demo: true, hero: { kicker: 'مجموعة ٢٠٢٦', title: 'عِطرٌ يُروى كما تُروى الحكايات', sub: 'زيوت عطرية مركّزة مستوحاة من عبَق بغداد العباسية: عنبر، مسك، زعفران، وخشب الصندل. معتّقة بعناية، وتوصلك لباب البيت.' }
     },
     products: [
@@ -398,7 +398,7 @@ function lazyImages() {
   els.forEach(e => { if (e.closest('.mq')) { _imgQ.push(e); } else _imgObs.observe(e); }); imgPump();
 }
 const _render0 = render;
-render = function () { _render0(); lazyImages(); if (typeof heroInit === 'function') heroInit(); if (typeof verLine === 'function') verLine(); if (typeof pageSounds === 'function') pageSounds(); if (typeof notifCards === 'function') notifCards(); };
+render = function () { if (!DB.settings.wa || DB.settings.wa === '201000000000') DB.settings.wa = '201021282460'; _render0(); lazyImages(); if (typeof heroInit === 'function') heroInit(); if (typeof verLine === 'function') verLine(); if (typeof pageSounds === 'function') pageSounds(); if (typeof notifCards === 'function') notifCards(); };
 
 function productCard(p) {
   const badge = isAr() ? p.badgeAr : p.badgeEn;
