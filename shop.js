@@ -883,4 +883,4 @@ setTimeout(() => {
   notifCards();
 }, 1800);
 
-setInterval(() => { if (!document.hidden && document.getElementById('ncards')) notifCards(); }, 2500);
+setInterval(() => { if (!document.hidden && window.MosuliAndroid && MosuliAndroid.notifStatus) notifCards(); }, 2500);
