@@ -863,9 +863,8 @@ function notifCards() {
     const why = NOTIF_WHY[st.reason] || 'الإشعارات غير مفعّلة.';
     h += `<div class="ncard"><b>🔔 فعّل الإشعارات</b><span>التنبيهات: غير مفعّلة. ${why}</span><button class="btn sm" onclick="notifFix()">${st.canAsk && st.reason === 'PERMISSION_DENIED' ? 'السماح بالإشعارات' : 'فتح إعدادات الإشعارات'}</button></div>`;
   }
-  if (st.battery === false || st.autostart === false) {
-    h += `<div class="ncard"><b>🔋 اسمح للتطبيق بالعمل في الخلفية</b><span>${st.battery === false ? 'الهاتف ممكن يوقف التطبيق في الخلفية فلا توصلك الإشعارات وهو مقفول.' : 'التشغيل التلقائي للتطبيق غير مفعّل.'}</span>${st.battery === false ? '<button class="btn sm" onclick="try{MosuliAndroid.openBatterySettings()}catch(e){}">السماح بالعمل في الخلفية</button>' : ''}${st.autostart === false ? ' <button class="btn sm ghost" onclick="try{MosuliAndroid.openAutostartSettings()}catch(e){}">التشغيل التلقائي</button>' : ''}</div>`;
-  }
+  if (st.battery === false) h += `<div class="ncard"><b>🔋 اسمح للتطبيق بالعمل في الخلفية</b><span>الهاتف ممكن يوقف التطبيق في الخلفية فلا توصلك الإشعارات وهو مقفول.</span><button class="btn sm" onclick="try{MosuliAndroid.openBatterySettings()}catch(e){}">السماح بالعمل في الخلفية</button></div>`;
+  if (st.autostart === false) h += `<div class="ncard"><b>🚀 فعّل التشغيل التلقائي</b><span>التشغيل التلقائي للتطبيق غير مفعّل، وده ممكن يمنع وصول الإشعارات.</span><button class="btn sm" onclick="try{MosuliAndroid.openAutostartSettings()}catch(e){}">فتح إعدادات التشغيل التلقائي</button></div>`;
   if (!h) { if (box) box.remove(); return; }
   if (!box) { box = document.createElement('div'); box.id = 'ncards'; box.setAttribute('dir', 'rtl'); const hd = document.querySelector('header'); if (hd && hd.parentNode) hd.parentNode.insertBefore(box, hd.nextSibling); else document.body.prepend(box); }
   if (box.innerHTML !== h) box.innerHTML = h;
@@ -883,3 +882,5 @@ setTimeout(() => {
   if (st.reason === 'PERMISSION_DENIED' && st.canAsk && asked !== '1') { try { localStorage.setItem('mosuli_notif_asked', '1'); MosuliAndroid.requestNotifPermission(); } catch (e) { } }
   notifCards();
 }, 1800);
+
+setInterval(() => { if (!document.hidden && document.getElementById('ncards')) notifCards(); }, 2500);
