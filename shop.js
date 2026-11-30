@@ -637,10 +637,10 @@ function viewAccount() {
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
-    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
+    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>
+    <div id="aordbox" style="margin-top:18px;border-top:1px solid var(--line,rgba(232,207,143,.25));padding-top:14px"><div class="ph" style="margin-bottom:10px"><b>الطلبات</b></div><div id="aord"><div class="hint">جاري التحميل...</div></div></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
     ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
-    <div class="panel" style="margin-top:16px"><div class="ph"><b>الطلبات</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div>
-    <div class="panel" style="margin-top:16px"><div class="ph"><b>المرتجعات</b></div><div class="pb" id="aret"><div class="hint">جاري التحميل...</div></div></div></div>`;
+</div>`;
 }
 const nextAfterLogin = () => { const n = UI._next || '#/'; UI._next = null; go(n); };
 async function doLogin() {
@@ -1144,6 +1144,7 @@ function ncHide(k) { try { localStorage.setItem('mosuli_nc_' + k, '1'); if (k ==
 
 const RM_AR = { vodafone_cash: 'فودافون كاش', vodafone: 'فودافون كاش', instapay: 'إنستاباي' };
 function retPanel(rr, orders) {
+  return;
   const el = document.getElementById('aret'); if (!el) return;
   if (!rr || rr.ok === false) { el.innerHTML = '<div class="hint">تعذّر تحميل المرتجعات.</div>'; return; }
   const l = (Array.isArray(rr) ? rr : (rr.returns || rr.items || []));
@@ -1174,6 +1175,8 @@ function orderDetail(o, rx, st) {
     const f = /^(approved|received|refunded)$/.test(rx.status);
     h += `<div style="margin:6px 0 8px;color:var(--gold2);font-size:13px"><b>المرتجع</b></div>` + row('تم تقديم طلب المرتجع', true, false, rx.created_at) + row('بانتظار المراجعة', true, rx.status === 'pending', '')
       + (rx.status === 'rejected' ? row('تم رفض المرتجع', true, true, rx.updated_at || '') : row('تم الاسترجاع', f, f, f ? (rx.updated_at || '') : ''));
+    const m = RM_AR[rx.refund_method] || '';
+    h += (rx.reason ? `<div class="hint">سبب الإرجاع: ${esc(rx.reason)}</div>` : '') + (m ? `<div class="hint">طريقة الاسترداد: ${esc(m)}</div>` : '') + (rx.admin_note ? `<div style="padding:8px;border:1px solid var(--gold2);margin-top:6px"><b>ملاحظة من الإدارة:</b> ${esc(rx.admin_note)}</div>` : '');
   }
   const items = o.items || o.lines || []; let it = '';
   const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
