@@ -287,7 +287,7 @@ async function placeOrder() {
   order.items.forEach(i => { const p = DB.products.find(x => x.id === i.pid); const v = p.variants.find(x => x.ml === i.ml); v.stock = Math.max(0, v.stock - i.qty); });
   DB.orders.unshift(order);
   DB.cart = { items: [], coupon: null, name: c.name, phone: c.phone, gov: c.gov, city: c.city, addr: c.addr, pay: c.pay };
-  save(); go('#/done/' + order.id);
+  save(); UI._justOrdered = true; go('#/done/' + order.id);
 }
 
 function viewDone(id) {
@@ -412,6 +412,40 @@ function sprayHiss() {
   ['pointerdown', 'touchstart', 'click', 'keydown', 'wheel'].forEach(e => addEventListener(e, first, { capture: true, passive: true }));
   addEventListener('scroll', first, { capture: true, passive: true });
 })();
+
+function sndPlay(fn) {
+  if (!sndOn()) return; sndUnlock(); if (!_ac) return;
+  if (_ac.state === 'running') { try { fn(_ac, _ac.currentTime + 0.02); } catch (e) { } }
+  else _ac.resume().then(() => { try { fn(_ac, _ac.currentTime + 0.02); } catch (e) { } }).catch(() => { });
+}
+function _tone(a, t, f, g, dur, type, f2) {
+  const o = a.createOscillator(), n = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.5);
+  n.gain.setValueAtTime(0.0001, t); n.gain.exponentialRampToValueAtTime(g, t + 0.006); n.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(n); n.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+/* soft wind chime (pentatonic bells) + one water droplet, about 1.3 s */
+function chimeSound() {
+  sndPlay((a, t) => {
+    [1318.5, 1568, 1975.5, 2349.3].forEach((f, i) => { const tt = t + i * 0.085; _tone(a, tt, f, 0.05, 1.0); _tone(a, tt, f * 2.76, 0.012, 0.35); });
+    _tone(a, t + 0.5, 520, 0.09, 0.14, 'sine', 1500);
+    _tone(a, t + 0.66, 700, 0.03, 0.12, 'sine', 1900);
+  });
+}
+/* cha-ching: two bright register bells then a scatter of coins, about 1.3 s */
+function chaChingSound() {
+  sndPlay((a, t) => {
+    [[2093, 0], [2637, 0.13]].forEach(([f, d]) => { _tone(a, t + d, f, 0.07, 0.7); _tone(a, t + d, f * 2.76, 0.03, 0.3); _tone(a, t + d, f * 5.4, 0.012, 0.15); });
+    [0.3, 0.37, 0.43, 0.52, 0.58, 0.69, 0.77, 0.9].forEach((d, i) => { const f = 3200 + ((i * 7919) % 2600); _tone(a, t + d, f, 0.035, 0.11, 'triangle'); _tone(a, t + d, f * 1.51, 0.02, 0.08); });
+  });
+}
+let _snHash = '';
+function pageSounds() {
+  const h = location.hash;
+  if (h === _snHash) return; _snHash = h;
+  if (/^#\/p\//.test(h)) chimeSound();
+  else if (/^#\/done\//.test(h) && UI._justOrdered) { UI._justOrdered = false; chaChingSound(); }
+}
 
 let _mistRun = 0;
 function heroSpray() {
@@ -545,7 +579,9 @@ const AUTH_ERR = {
 const authErr = r => r && r.network ? 'تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة أخرى.' : (AUTH_ERR[r && r.error] || 'حصل خطأ. جرّب مرة أخرى.');
 const AUTH_KEY = 'mosuli_auth';
 function authGet() { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { return null; } }
-function authSet(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) { } }
+function authSet(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) { } if (a && a.token) pushBindNow(a.token); }
+function pushBindNow(t) { try { if (window.MosuliAndroid && MosuliAndroid.pushBind) MosuliAndroid.pushBind(t); } catch (e) { } }
+setTimeout(() => { const a = authGet(); if (a && a.token) pushBindNow(a.token); }, 1500);
 const authUser = () => { const a = authGet(); return a && a.token ? a : null; };
 const authApi = {
   register: a => cloudRpc('account_register_start', { name: a.name, email: a.email, phone: a.phone, password: a.password }),
@@ -811,3 +847,5 @@ function verLine() {
   if (!d) { d = document.createElement('div'); d.id = 'verln'; d.setAttribute('dir', 'rtl'); d.style.cssText = 'text-align:center;font-size:11px;opacity:.55;padding:8px 0 14px'; f.appendChild(d); }
   d.textContent = v ? 'نسخة التطبيق ' + v : 'متصفح';
 }
+
+setTimeout(pageSounds, 0);
