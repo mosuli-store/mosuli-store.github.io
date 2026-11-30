@@ -826,7 +826,7 @@ window.onPickedImages = async function (arr) {
   let n = 0;
   for (const d of (Array.isArray(arr) ? arr : [])) { if (RF.photos.length >= 3) break; if (typeof d === 'string' && d.indexOf('data:image') === 0) { let x = d; if (d.length > 600000) { try { const im = await loadImg(d); if (im) { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); x = c.toDataURL('image/jpeg', 0.7); } } catch (e) { } } RF.photos.push(x); n++; } }
   retPrev();
-  if (!n && err) err.textContent = 'لم يتم اختيار صورة أو تعذّر قراءتها. جرّب مرة أخرى بصورة JPG أو PNG.';
+  if (!n && err) { let lg = ''; try { if (window.MosuliAndroid && MosuliAndroid.getPickLog) lg = String(MosuliAndroid.getPickLog() || ''); } catch (e) { } err.textContent = 'لم يتم اختيار صورة أو تعذّر قراءتها. جرّب مرة أخرى بصورة JPG أو PNG.' + (lg ? ' (' + lg + ')' : ''); }
 };
 function retDel(i) { RF.photos.splice(i, 1); retPrev(); }
 function readDataURL(file) { return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(file); }); }
