@@ -1335,3 +1335,18 @@ async function pwaInstall() {
   if (pwaIOS()) toast(isAr() ? 'في سفاري: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».' : 'In Safari: tap the Share button, then "Add to Home Screen".');
 }
 if ('serviceWorker' in navigator && !window.MosuliAndroid && /^https:/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { }); });
+
+/* ===== per-page tab title and share tags ===== */
+function setMeta(sel, attr, val) { const m = document.querySelector(sel); if (m) m.setAttribute(attr, val); }
+function pageTitle() {
+  const parts = parseRoute(), v = parts[0] || '', ar = isAr();
+  const B = ar ? 'موصلي' : 'Mosuli';
+  let t = '';
+  if (!v) t = ar ? 'موصلي | عطور فاخرة — MOSULI Perfumes' : 'Mosuli | Luxury perfumes';
+  else if (v === 'shop') { const g = (location.hash.match(/[?&]g=(\w+)/) || [])[1]; t = ({ men: ar ? 'عطور رجالي' : 'Men\'s perfumes', women: ar ? 'عطور حريمي' : 'Women\'s perfumes', unisex: ar ? 'عطور للجنسين' : 'Unisex perfumes' })[g] || (ar ? 'كل العطور' : 'All perfumes'); t += ' | ' + B; }
+  else if (v === 'p') { const p = (DB.products || []).find(q => String(q.id) === String(parts[1]) || String(q.cid) === String(parts[1])); t = p ? (p.ar === p.en ? p.ar : (ar ? p.ar + ' — ' + p.en : p.en)) + ' | ' + B : B; }
+  else { const N = { cart: ['السلة', 'Cart'], checkout: ['إتمام الطلب', 'Checkout'], done: ['تم استلام طلبك', 'Order received'], track: ['تتبع الطلب', 'Track order'], login: ['تسجيل الدخول', 'Log in'], register: ['إنشاء حساب', 'Create account'], forgot: ['استعادة كلمة السر', 'Reset password'], account: ['حسابي', 'My account'], orders: ['طلباتي', 'My orders'], wishlist: ['المفضلة', 'Wishlist'], return: ['طلب إرجاع', 'Return request'], returns: ['سياسة الاسترجاع', 'Return policy'] }[v]; t = (N ? N[ar ? 0 : 1] : B) + ' | ' + B; }
+  document.title = t;
+  setMeta('meta[property="og:title"]', 'content', t);
+  if (v === 'p') { const p = (DB.products || []).find(q => String(q.id) === String(parts[1]) || String(q.cid) === String(parts[1])); const im = document.querySelector('.pdp .gallery img'); if (p && im && im.src) setMeta('meta[property="og:image"]', 'content', im.src); }
+}
