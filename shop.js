@@ -603,7 +603,7 @@ function viewAccount() {
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
-    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div></div></div>
+    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}</div></div>
     ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
@@ -622,8 +622,15 @@ async function doLogin() {
 /* Fingerprint (Android app only: window.MosuliAndroid bridge) */
 const bioAvail = () => { try { return !!(window.MosuliAndroid && MosuliAndroid.bioAvailable && MosuliAndroid.bioAvailable()); } catch (e) { return false; } };
 const bioIsOn = () => { try { return !!MosuliAndroid.bioEnabled(); } catch (e) { return false; } };
-const bioBtnHTML = () => bioAvail() && bioIsOn() ? `<button type="button" class="btn wide ghost" style="margin-top:10px" onclick="bioTap()">🔒 الدخول بالبصمة</button>` : '';
-function bioTap() { try { MosuliAndroid.bioLogin(); } catch (e) { } }
+const bioBtnHTML = () => bioAvail() ? `<button type="button" class="btn wide ghost" style="margin-top:10px" onclick="bioTap()">🔒 الدخول بالبصمة</button>` : '';
+function bioTap() {
+  if (!bioIsOn()) return setMsg('سجّل دخولك مرة بالإيميل والباسورد، وبعدها فعّل البصمة');
+  try { MosuliAndroid.bioLogin(); } catch (e) { }
+}
+function bioDisableUI() { try { MosuliAndroid.bioDisable(); } catch (e) { } toast('تم إيقاف الدخول بالبصمة'); render(); }
+const bioAcctHTML = () => !bioAvail() ? '' : (bioIsOn()
+  ? `<div class="li" style="margin-top:12px"><span>🔒 الدخول بالبصمة مفعّل</span><a href="javascript:void 0" onclick="bioDisableUI()" style="color:var(--gold2)">إيقاف</a></div>`
+  : `<div class="hint" style="margin-top:12px">🔒 لتفعيل الدخول بالبصمة: سجّل خروج، ثم ادخل بالإيميل وكلمة السر وفعّل البصمة.</div>`);
 function bioOffer(u, p) {
   UI._bio = JSON.stringify({ u, p });
   const d = document.createElement('div'); d.id = 'bioask'; d.setAttribute('dir', 'rtl');
@@ -796,3 +803,11 @@ async function retSubmit(no) {
     show(0, ''); busy = false;
   }, { passive: true });
 })();
+
+function verLine() {
+  const f = document.querySelector('footer'); if (!f) return;
+  let v = ''; try { if (window.MosuliAndroid && MosuliAndroid.getVersionCode) v = String(MosuliAndroid.getVersionCode()); } catch (e) { }
+  let d = document.getElementById('verln');
+  if (!d) { d = document.createElement('div'); d.id = 'verln'; d.setAttribute('dir', 'rtl'); d.style.cssText = 'text-align:center;font-size:11px;opacity:.55;padding:8px 0 14px'; f.appendChild(d); }
+  d.textContent = v ? 'نسخة التطبيق ' + v : 'متصفح';
+}
