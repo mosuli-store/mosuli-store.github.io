@@ -758,17 +758,19 @@ function checkoutGate() {
 async function aordInit() {
   const el = document.getElementById('aord'); if (!el || el._done) return; el._done = 1;
   const a = authUser(); if (!a) return;
-  const r = await authApi.orders(a.token);
+  const [r, rr] = await Promise.all([authApi.orders(a.token), cloudRpc('account_my_returns', { token: a.token })]);
   if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); go('#/login'); return; }
+  const RM = {}; (Array.isArray(rr) ? rr : (rr && (rr.returns || rr.items)) || []).forEach(x => { const k = String(x.order_no || x.no || ''); if (k) RM[k] = x; });
   const list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
   if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; return; }
   if (!list || !list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
     const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
-    const rs = o.return_status || (o.return && o.return.status) || '';
-    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : (o.returnable ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب إرجاع</a>` : '');
-    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}</div>` : ''}</div>`;
+    const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && (rx.admin_note || rx.note || rx.admin_response || '');
+    const delivered = st === 'Delivered' || st === 'تم التسليم';
+    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
@@ -782,30 +784,29 @@ async function acctCancel(no) {
 
 
 /* ---- return request (delivered orders only) ---- */
-const RET_AR = { Pending: 'قيد المراجعة', Accepted: 'مقبول', Rejected: 'مرفوض', Refunded: 'تم الاسترداد' };
+const RET_AR = { Pending: 'قيد المراجعة', Requested: 'قيد المراجعة', Open: 'قيد المراجعة', Approved: 'مقبول', Accepted: 'مقبول', Rejected: 'مرفوض', Refunded: 'تم الاسترداد', Closed: 'مغلق' };
 const RET_HINT = {
   Pending: 'طلب الاسترجاع قيد المراجعة. هنراجع حالة المنتج وبعدها نرسل المبلغ.',
+  Requested: 'طلب الاسترجاع قيد المراجعة.', Open: 'طلب الاسترجاع قيد المراجعة.', Approved: 'تم قبول طلب الاسترجاع. هنرسل المبلغ فور التأكد من حالة المنتج.',
   Accepted: 'تم قبول طلب الاسترجاع. هنرسل المبلغ فور التأكد من حالة المنتج.',
   Rejected: 'تم رفض طلب الاسترجاع. لأي استفسار، تواصل معنا عبر واتساب.',
   Refunded: 'تم إرسال المبلغ إليك.'
 };
 const RET_ERR = {
-  NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', NOT_FOUND: 'الطلب غير موجود.', NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.',
-  WINDOW_EXPIRED: 'انتهت مدة الاسترجاع (١٤ يومًا من الاستلام).', ALREADY_REQUESTED: 'تم تقديم طلب استرجاع لهذا الطلب قبل كده.',
-  BAD_REASON: 'اكتب سبب الاسترجاع.', NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج وهو مغلق.', BAD_REFUND: 'اختر طريقة الاسترداد واكتب الرقم أو الحساب.', TOO_LARGE: 'الصور كبيرة. جرّب صورًا أصغر.'
+  NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', REASON_REQUIRED: 'اكتب سبب الاسترجاع.', ORDER_NOT_FOUND: 'الطلب غير موجود في حسابك.',
+  NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.', ALREADY_REQUESTED: 'تم تقديم طلب استرجاع لهذا الطلب قبل كده.', TOO_MANY_PHOTOS: 'الحد الأقصى ٣ صور.',
+  BAD_IMAGE: 'إحدى الصور غير صالحة. جرّب صورة JPG أو PNG أخرى.', RETURN_WINDOW_EXPIRED: 'انتهت مدة الاسترجاع (١٤ يومًا من الاستلام).',
+  NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج.'
 };
 const RF = { photos: [], method: 'vodafone', busy: false };
 function viewReturnForm(no) {
   if (!authUser()) { UI._next = '#/return/' + no; return viewLogin(); }
   return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/account" class="hint">رجوع</a></div><div class="pb">
-    <div class="okbox" style="margin-bottom:12px">الشروط: المنتج مغلق ولم يُستخدم، وفي عبوته الأصلية، وخلال ١٤ يومًا من الاستلام. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
+    <div class="okbox" style="margin-bottom:12px">الشروط: خلال ١٤ يومًا من الاستلام، والمنتج مغلق ولم يُستخدم وفي عبوته الأصلية. بعد التحقق نرسل المبلغ عن طريق فودافون كاش أو إنستاباي. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
     <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
+    <div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea id="r_det" rows="2" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
     <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><label for="r_photos" class="btn sm" id="r_pick" onclick="return retNative(event)" style="display:inline-block;cursor:pointer">📷 اختيار الصور</label> <span id="r_cnt" class="hint"></span><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div id="r_perr" class="err"></div><div class="hint">حتى ٣ صور واضحة للمنتج وهو مغلق.</div></div>
-    <div style="font-size:11.5px;color:var(--mut);margin:12px 0 8px">طريقة الاسترداد <i style="color:var(--bad);font-style:normal">*</i></div>
-    <div class="paym ${RF.method === 'vodafone' ? 'on' : ''}" onclick="retMethod('vodafone')"><div class="dot"></div><div><b>فودافون كاش</b></div></div>
-    <div class="paym ${RF.method === 'instapay' ? 'on' : ''}" onclick="retMethod('instapay')"><div class="dot"></div><div><b>إنستاباي</b></div></div>
-    <div class="field" style="margin-top:10px"><label>${RF.method === 'vodafone' ? 'رقم فودافون كاش' : 'رقم أو عنوان إنستاباي'} <i>*</i></label><input id="r_acct" dir="ltr" placeholder="${RF.method === 'vodafone' ? '01xxxxxxxxx' : 'name@instapay أو رقم الموبايل'}"></div>
-    <p class="hint">نرسل المبلغ فور التأكد من حالة المنتج، عن طريق فودافون كاش أو إنستاباي.</p>
+    <p class="hint">بعد مراجعة حالة المنتج والتأكد منه، نرسل المبلغ عن طريق فودافون كاش أو إنستاباي، وهنتواصل معاك لنعرف الرقم أو الحساب.</p>
     <div id="cerr" class="err"></div>
     <button class="btn wide" style="margin-top:10px" onclick="retSubmit('${esc(no)}')">إرسال طلب الإرجاع</button></div></div></div>`;
 }
@@ -862,13 +863,12 @@ async function retPick(inp) {
 async function retSubmit(no) {
   if (RF.busy) return;
   const a = authUser(); if (!a) return go('#/login');
-  const reason = gv('r_reason'), acct = gv('r_acct'), box = document.getElementById('cerr');
+  const reason = gv('r_reason'), det = gv('r_det'), box = document.getElementById('cerr');
   const bad = m => { if (box) box.textContent = m; };
-  if (reason.length < 3) return bad(RET_ERR.BAD_REASON);
+  if (reason.length < 3) return bad(RET_ERR.REASON_REQUIRED);
   if (!RF.photos.length) return bad(RET_ERR.NO_PHOTO);
-  if (RF.method === 'vodafone' ? !/^01[0-9]{9}$/.test(acct) : acct.length < 5) return bad(RF.method === 'vodafone' ? 'رقم فودافون كاش غير صحيح. اكتب رقمًا من 11 رقمًا يبدأ بـ 01.' : 'اكتب رقم أو عنوان إنستاباي.');
   RF.busy = true;
-  const r = await cloudRpc('account_return_create', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, photos: RF.photos });
+  const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, details: det, photos: RF.photos });
   RF.busy = false;
   if (r && r.ok) { RF.photos = []; UI._retDone = no; go('#/account'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
