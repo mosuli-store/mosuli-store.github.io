@@ -639,7 +639,8 @@ function viewAccount() {
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
     <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
     ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
-    <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
+    <div class="panel" style="margin-top:16px"><div class="ph"><b>الطلبات</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div>
+    <div class="panel" style="margin-top:16px"><div class="ph"><b>المرتجعات</b></div><div class="pb" id="aret"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
 const nextAfterLogin = () => { const n = UI._next || '#/'; UI._next = null; go(n); };
 async function doLogin() {
@@ -760,9 +761,14 @@ async function aordInit() {
   const [r, rr] = await Promise.all([authApi.orders(a.token), cloudRpc('account_my_returns', { token: a.token })]);
   if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); go('#/login'); return; }
   const RM = {}; (Array.isArray(rr) ? rr : (rr && (rr.returns || rr.items)) || []).forEach(x => { const k = String(x.order_no || x.no || ''); if (k && !RM[k]) RM[k] = x; });
-  const list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
-  if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; return; }
-  if (!list || !list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
+  let list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
+  if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; retPanel(rr, null); return; }
+  list = (list || []).slice();
+  /* keep an order visible even if the orders list dropped it after its return was accepted */
+  const have = new Set(list.map(o => String(o.order_no || o.no)));
+  Object.keys(RM).forEach(k => { if (!have.has(k) && /^(approved|received|refunded)$/.test(RM[k].status)) list.push({ order_no: k, status: 'Returned', total: RM[k].total != null ? RM[k].total : null }); });
+  retPanel(rr, list);
+  if (!list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
     const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
@@ -1128,3 +1134,18 @@ setInterval(webOrderWatch, 120000); setTimeout(webOrderWatch, 8000);
 function ncHidden(k) { try { return localStorage.getItem('mosuli_nc_' + k) === '1'; } catch (e) { return false; } }
 const ncX = k => `<button type="button" aria-label="إغلاق" onclick="ncHide('${k}')" style="position:absolute;top:6px;left:8px;background:none;border:0;color:#fff;opacity:.7;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px">×</button>`;
 function ncHide(k) { try { localStorage.setItem('mosuli_nc_' + k, '1'); if (k === 'auto') localStorage.setItem('mosuli_auto_done', '1'); } catch (e) { } notifCards(); }
+
+const RM_AR = { vodafone_cash: 'فودافون كاش', vodafone: 'فودافون كاش', instapay: 'إنستاباي' };
+function retPanel(rr, orders) {
+  const el = document.getElementById('aret'); if (!el) return;
+  if (!rr || rr.ok === false) { el.innerHTML = '<div class="hint">تعذّر تحميل المرتجعات.</div>'; return; }
+  const l = (Array.isArray(rr) ? rr : (rr.returns || rr.items || []));
+  if (!l.length) { el.innerHTML = '<div class="empty">مفيش مرتجعات.</div>'; return; }
+  el.innerHTML = l.map(x => {
+    const st = x.status || '', fin = /^(approved|received|refunded)$/.test(st), lab = RET_AR[st] || st;
+    let d = ''; try { if (x.created_at) d = new Date(x.created_at).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { }
+    const m = RM_AR[x.refund_method] || '';
+    return `<div class="line" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(x.order_no || '')}</b>${d ? `<div class="hint">${esc(d)}</div>` : ''}</div><span class="st ${fin ? 'returned' : 'ret' + String(st).toLowerCase()}">${esc(lab)}</span>
+      ${x.reason ? `<div class="hint" style="width:100%">السبب: ${esc(x.reason)}</div>` : ''}${m ? `<div class="hint" style="width:100%">طريقة الاسترداد: ${esc(m)}</div>` : ''}${x.admin_note ? `<div style="width:100%;padding:8px;border:1px solid var(--gold2)"><b>ملاحظة من الإدارة:</b> ${esc(x.admin_note)}</div>` : ''}</div>`;
+  }).join('');
+}
