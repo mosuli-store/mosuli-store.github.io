@@ -914,7 +914,7 @@ setTimeout(() => {
 setInterval(() => { if (!document.hidden && window.MosuliAndroid && MosuliAndroid.notifStatus) notifCards(); }, 2500);
 
 /* Notification tone chooser (APK only) */
-const TONES = ['الرنة الكلاسيكية', 'بخّة العطر (الأساسية)', 'بخّة ب', 'بخّة ج', 'صوت: عطرك وصلك', 'صوت: طلب جديد'];
+const TONES = ['الرنة الكلاسيكية', 'بخّة العطر (الأساسية)', 'بخّة ب', 'بخّة ج', 'صوت: عطرك وصلك'];
 function toneCur() { try { return Number(MosuliAndroid.getNotifTone()); } catch (e) { return 1; } }
 function toneHTML() {
   if (!(window.MosuliAndroid && MosuliAndroid.getNotifTone && MosuliAndroid.setNotifTone)) return '';
