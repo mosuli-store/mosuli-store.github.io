@@ -497,7 +497,7 @@ function heroInit() {
 
 
 /* ---- live order status / cancel (Supabase RPC) ---- */
-const ST_AR = { Confirmed: 'مؤكد', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي', Returned: 'مرتجع' };
+const ST_AR = { Confirmed: 'مؤكد', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي', Returned: 'تم الاسترجاع' };
 const ST_EN = { Confirmed: 'Confirmed', Preparing: 'Preparing', Shipped: 'Shipped', Delivered: 'Delivered', Cancelled: 'Cancelled', Returned: 'Returned' };
 const ST_STEPS = ['Confirmed', 'Preparing', 'Shipped', 'Delivered'];
 const stLabel = x => (isAr() ? ST_AR : ST_EN)[x] || x;
@@ -768,8 +768,8 @@ async function aordInit() {
     const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
     const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && rx.admin_note || '';
     const delivered = st === 'Delivered' || st === 'تم التسليم';
-    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
-    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
+    const retBtn = rs ? `<span class="st ret${/^(approved|received|refunded)$/.test(rs) ? 'refunded' : String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div>${/^(approved|received|refunded)$/.test(rs) ? '' : `<span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>`}${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
@@ -783,13 +783,11 @@ async function acctCancel(no) {
 
 
 /* ---- return request (delivered orders only) ---- */
-const RET_AR = { pending: 'بانتظار المراجعة', approved: 'تمت الموافقة', rejected: 'مرفوض', received: 'تم استلام المرتجع', refunded: 'تم الاسترداد' };
+const RET_AR = { pending: 'بانتظار المراجعة', approved: 'تم الاسترجاع', received: 'تم الاسترجاع', refunded: 'تم الاسترجاع', rejected: 'تم رفض المرتجع' };
 const RET_HINT = {
   pending: 'طلب الاسترجاع بانتظار المراجعة. هنراجع حالة المنتج وبعدها نتواصل معاك.',
-  approved: 'تمت الموافقة على طلب الاسترجاع.',
-  rejected: 'تم رفض طلب الاسترجاع. لأي استفسار، تواصل معنا عبر واتساب.',
-  received: 'تم استلام المرتجع وجاري التحقق منه.',
-  refunded: 'تم إرسال المبلغ إليك.'
+  approved: '', received: '', refunded: '',
+  rejected: 'لأي استفسار، تواصل معنا عبر واتساب.'
 };
 const RET_ERR = {
   NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', REASON_REQUIRED: 'اكتب سبب الاسترجاع.', ORDER_NOT_FOUND: 'الطلب غير موجود في حسابك.',
