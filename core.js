@@ -246,6 +246,7 @@ function headerHTML() {
     <a class="brand" href="#/"><b>موصلي</b><span>MOSULI</span></a>
     <nav>${nav.map(([h, k], i) => `<a href="${h}" class="${i === 0 && !UI.route ? 'on' : ''}">${t(k)}</a>`).join('')}</nav>
     <div class="hicons">
+      <button onclick="srchOpen()" title="بحث" aria-label="بحث" class="srchbtn">🔍 بحث</button>
       <button onclick="toggleLang()" title="language">${isAr() ? 'EN' : 'ع'}</button>
       <a href="${DB.live ? (typeof authUser === 'function' && authUser() ? '#/account' : '#/login') : '#/track'}" style="color:inherit">${t('account')}</a>
       <button class="cartbtn" onclick="go('#/cart')">${t('cart')} (<b id="cartCount">${cartCount()}</b>)</button>

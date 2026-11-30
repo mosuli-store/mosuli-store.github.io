@@ -51,8 +51,7 @@ function shopFiltered() {
   const g = q.get('g') || ''; const sort = q.get('sort') || 'new';
   let list = DB.products.filter(p => p.active);
   if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => inSection(p, g));
-  const term = (UI.q || '').trim().toLowerCase();
-  if (term) list = list.filter(p => [p.ar, p.en, p.ref, p.famAr, p.famEn].join(' ').toLowerCase().includes(term));
+  if ((UI.q || '').trim()) list = srchRank(list, UI.q);
   if (sort === 'low') list = list.slice().sort((a, b) => minPrice(a) - minPrice(b));
   if (sort === 'high') list = list.slice().sort((a, b) => minPrice(b) - minPrice(a));
   if (sort === 'best') list = list.slice().sort((a, b) => (b.badgeAr === 'الأكثر مبيعًا') - (a.badgeAr === 'الأكثر مبيعًا'));
@@ -61,7 +60,7 @@ function shopFiltered() {
 function shopListHTML() {
   const list = shopFiltered(); const n = UI.limit || PAGE;
   const more = list.length > n ? `<div style="text-align:center;margin:24px 0"><button class="btn ghost" onclick="showMore()">${isAr() ? 'عرض المزيد' : 'Show more'} (${list.length - n})</button></div>` : '';
-  return `<div class="grid">${list.slice(0, n).map(productCard).join('') || '<div class="empty">' + (isAr() ? 'لا يوجد منتجات مطابقة' : 'No products found') + '</div>'}</div>${more}`;
+  return `<div class="grid">${list.slice(0, n).map(productCard).join('') || '<div class="empty">' + (isAr() ? 'لا توجد نتائج مطابقة. جرّب كلمة أخرى، أو تواصل معنا عبر واتساب.' : 'No matching products. Try another word, or contact us on WhatsApp.') + '</div>'}</div>${more}`;
 }
 function showMore() { UI.limit = (UI.limit || PAGE) + PAGE; const el = $('#plist'); if (el) { el.innerHTML = shopListHTML(); lazyImages(); } }
 function onSearch(v) { UI.q = v; UI.limit = PAGE; const el = $('#plist'); if (el) { el.innerHTML = shopListHTML(); lazyImages(); } }
@@ -1046,3 +1045,45 @@ function retDlTxt() {
   const t = new Date(d); const x = isNaN(t) ? String(d) : t.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
   return ' آخر موعد لتسليم المرتجع: ' + esc(x) + '.';
 }
+
+/* ===== Search (Arabic normalization, live) ===== */
+function nrm(x) {
+  return String(x == null ? '' : x).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[يى]/g, 'ي').replace(/[ڤڨ]/g, 'ف').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+function srchHay(p) {
+  if (p._h) return p._h;
+  const n = p.notes || {}, nt = [].concat(n.top || [], n.heart || [], n.base || []);
+  p._hn = nrm([p.ar, p.en].join(' '));
+  p._h = nrm([p.ar, p.en, p.ref, p.famAr, p.famEn].concat(nt).join(' '));
+  return p._h;
+}
+function srchRank(list, q) {
+  const toks = nrm(q).split(' ').filter(Boolean); if (!toks.length) return list;
+  const out = [];
+  list.forEach(p => { const h = srchHay(p); if (toks.every(t => h.includes(t))) { const nm = p._hn; out.push([toks.every(t => nm.includes(t)) ? (nm.startsWith(toks[0]) ? 0 : 1) : 2, p]); } });
+  if (!out.length) { const lo = x => x.replace(/[اويء]/g, ''), lt = toks.map(lo).filter(Boolean); if (lt.length) list.forEach(p => { if (lt.every(t => lo(srchHay(p)).includes(t))) out.push([3, p]); }); }
+  return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+function srchOpen() {
+  let d = document.getElementById('srchov');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'srchov'; d.setAttribute('dir', 'rtl');
+    d.innerHTML = '<div class="sbx"><div class="sbr"><input id="srchin" type="search" placeholder="ابحث باسم العطر أو الماركة أو المكوّنات" autocomplete="off" oninput="srchLive(this.value)" onkeydown="if(event.key===\'Enter\')srchAll()"><button onclick="srchClose()" aria-label="إغلاق">✕</button></div><div id="srchres"></div></div>';
+    d.addEventListener('click', e => { if (e.target === d) srchClose(); });
+    document.body.appendChild(d);
+  }
+  d.classList.add('on'); const i = document.getElementById('srchin'); i.value = UI.q || ''; srchLive(i.value); setTimeout(() => i.focus(), 50);
+}
+function srchClose() { const d = document.getElementById('srchov'); if (d) d.classList.remove('on'); }
+function srchLive(v) {
+  const r = document.getElementById('srchres'); if (!r) return;
+  if (!nrm(v)) { r.innerHTML = '<div class="sbe">اكتب اسم عطر أو ماركة أو مكوّن.</div>'; return; }
+  const l = srchRank(DB.products.filter(p => p.active), v);
+  if (!l.length) { r.innerHTML = '<div class="sbe">لا توجد نتائج مطابقة. جرّب كلمة أخرى، أو تواصل معنا عبر واتساب.</div>'; return; }
+  r.innerHTML = l.slice(0, 8).map(p => `<a class="sbi" href="#/p/${p.id}" onclick="srchClose()"><span class="sbt">${pimg(p, 40, 56)}</span><span class="sbn"><b>${esc(p.ar)}</b><i>${esc(p.en)}</i></span><span class="sbp">${nf(minPrice(p))} ${cur()}</span></a>`).join('') + (l.length > 8 ? `<a class="sbm" href="#/shop" onclick="srchAllGo()">عرض كل النتائج (${arDigits(l.length)})</a>` : '');
+  if (typeof lazyImages === 'function') lazyImages();
+}
+function srchAllGo() { const i = document.getElementById('srchin'); UI.q = i ? i.value : ''; srchClose(); }
+function srchAll() { srchAllGo(); go('#/shop'); }
