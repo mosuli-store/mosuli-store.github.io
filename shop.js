@@ -497,7 +497,7 @@ function heroInit() {
 
 
 /* ---- live order status / cancel (Supabase RPC) ---- */
-const ST_AR = { Confirmed: 'مؤكد', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي', Returned: 'تم الاسترجاع' };
+const ST_AR = { New: 'تم استلام الطلب', Confirmed: 'مؤكد', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي', Returned: 'تم الاسترجاع' };
 const ST_EN = { Confirmed: 'Confirmed', Preparing: 'Preparing', Shipped: 'Shipped', Delivered: 'Delivered', Cancelled: 'Cancelled', Returned: 'Returned' };
 const ST_STEPS = ['Confirmed', 'Preparing', 'Shipped', 'Delivered'];
 const stLabel = x => (isAr() ? ST_AR : ST_EN)[x] || x;
@@ -774,6 +774,7 @@ async function aordInit() {
   const have = new Set(list.map(o => String(o.order_no || o.no)));
   Object.keys(RM).forEach(k => { if (!have.has(k) && /^(approved|received|refunded)$/.test(RM[k].status)) list.push({ order_no: k, status: 'Returned', total: RM[k].total != null ? RM[k].total : null }); });
   retPanel(rr, list);
+  if (UI._scrollOrders) { UI._scrollOrders = false; setTimeout(() => { const t = document.getElementById('aord'); if (t) { const y = t.getBoundingClientRect().top + scrollY - 90; scrollTo({ top: y, behavior: 'smooth' }); } }, 100); }
   if (!list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
@@ -781,9 +782,9 @@ async function aordInit() {
     const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && rx.admin_note || '';
     const delivered = st === 'Delivered' || st === 'تم التسليم';
     const fin = st === 'Returned' || /^(approved|received|refunded)$/.test(rs);
-    if (fin) return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st returned">تم الاسترجاع</span>${orderDetail(o, rx, st)}</div>`;
+    if (fin) return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b>${o.date ? `<div class="hint">${esc(o.date)}</div>` : ''}</div><span class="st returned">تم الاسترجاع</span>${orderDetail(o, rx, st)}</div>`;
     const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((!o._kept && (o.returnable != null ? o.returnable : delivered)) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
-    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</${orderDetail(o, rx, st)}</div>`;
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b>${o.date ? `<div class="hint">${esc(o.date)}</div>` : ''}</div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</${orderDetail(o, rx, st)}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
@@ -1157,15 +1158,15 @@ function retPanel(rr, orders) {
 }
 
 function orderDetail(o, rx, st) {
-  const L = { Confirmed: 'تم تأكيد الطلب', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'تم إلغاء الطلب', Returned: 'تم الاسترجاع' };
+  const L = { New: 'تم استلام الطلب', Confirmed: 'تم تأكيد الطلب', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'تم إلغاء الطلب', Returned: 'تم الاسترجاع' };
   const hist = o.history || o.status_history || o.timeline || [];
   const when = {}; (Array.isArray(hist) ? hist : []).forEach(h => { const k = h.status || h.st; const t = h.ts || h.at || h.created_at; if (k && t && !when[k]) when[k] = t; });
   const fd = t => { try { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }) + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
-  const created = o.created_at || o.ts || o.date; if (created && !when.Confirmed) when.Confirmed = created;
+  const created = o.created_at || o.ts || o.date; if (created && !when.New) when.New = created;
   let flow;
-  if (st === 'Cancelled') flow = ['Confirmed', 'Cancelled'];
-  else if (st === 'Returned') flow = ['Confirmed', 'Preparing', 'Shipped', 'Delivered', 'Returned'];
-  else flow = ST_STEPS;
+  if (st === 'Cancelled') flow = ['New', 'Cancelled'];
+  else if (st === 'Returned') flow = ['New', 'Confirmed', 'Preparing', 'Shipped', 'Delivered', 'Returned'];
+  else flow = ['New'].concat(ST_STEPS);
   const idx = flow.indexOf(st);
   const row = (lab, on, cur, t) => `<div style="display:flex;gap:10px;align-items:flex-start;margin:0 0 10px"><span style="flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;border:2px solid var(--gold2);background:${on ? 'var(--gold2)' : 'transparent'};${cur ? 'box-shadow:0 0 0 3px rgba(232,207,143,.3)' : ''}"></span><div><div style="${on ? '' : 'opacity:.5'}">${lab}</div>${t ? `<div class="hint">${esc(fd(t))}</div>` : ''}</div></div>`;
   let h = flow.map((k, i) => row(L[k], i <= idx || idx < 0, i === idx, when[k])).join('');
@@ -1175,6 +1176,13 @@ function orderDetail(o, rx, st) {
       + (rx.status === 'rejected' ? row('تم رفض المرتجع', true, true, rx.updated_at || '') : row('تم الاسترجاع', f, f, f ? (rx.updated_at || '') : ''));
   }
   const items = o.items || o.lines || []; let it = '';
-  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => `<div class="hint">${esc(x.name || x.name_ar || x.product || '')}${x.size_ml || x.ml ? ' · ' + esc(String(x.size_ml || x.ml)) + 'مل' : ''}${x.qty ? ' × ' + esc(String(x.qty)) : ''}</div>`).join('') + '</div>';
+  const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
+  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => { const nm = x.name || x.name_ar || pn(x.product) || 'منتج', ml = x.size_ml || x.size || x.ml, pr = x.price != null ? Number(x.price) : null; return `<div class="hint">${esc(nm)}${ml ? ' · ' + esc(arDigits(ml)) + ' مل' : ''}${x.qty ? ' × ' + esc(arDigits(x.qty)) : ''}${pr ? ' · ' + nf(pr) + ' ' + cur() : ''}</div>`; }).join('') + (o.shipping != null ? `<div class="hint">الشحن: ${Number(o.shipping) ? nf(Number(o.shipping)) + ' ' + cur() : 'مجاني'}</div>` : '') + '</div>';
   return `<div style="flex:0 0 100%;width:100%"><details style="width:100%;margin-top:4px"><summary style="cursor:pointer;color:var(--gold2);font-size:13px;display:block;text-align:right">تتبع الطلب والتفاصيل${o._kept ? ' (محفوظ على جهازك)' : ''}</summary><div style="padding:10px 4px 0">${it}${h}</div></details></div>`;
+}
+
+function goOrders() {
+  if (typeof authUser === 'function' && authUser()) { UI._scrollOrders = true; if (location.hash === '#/account') { render(); } else go('#/account'); }
+  else if (DB.live) { UI._next = '#/account'; UI._scrollOrders = true; go('#/login'); }
+  else go('#/track');
 }

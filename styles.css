@@ -355,3 +355,6 @@ html.hasmusic .snd{display:none}
 #srchov .sbp{color:var(--gold2);font-size:13px;white-space:nowrap}
 #srchov .sbe{padding:22px 16px;text-align:center;color:var(--mut);font-size:14px}
 #srchov .sbm{display:block;text-align:center;padding:12px;color:var(--gold2)}
+.hicons>*{white-space:nowrap}
+@media (max-width:520px){.hicons{gap:9px;font-size:12px}header{gap:8px}.hicons .cartbtn{padding-inline:0}}
+@media (max-width:360px){.hicons{gap:7px;font-size:11.5px}}
