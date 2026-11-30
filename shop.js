@@ -922,9 +922,9 @@ function notifCards() {
     const why = NOTIF_WHY[st.reason] || 'الإشعارات غير مفعّلة.';
     h += `<div class="ncard"><b>🔔 فعّل الإشعارات</b><span>التنبيهات: غير مفعّلة. ${why}</span><button class="btn sm" onclick="notifFix()">${st.canAsk && st.reason === 'PERMISSION_DENIED' ? 'السماح بالإشعارات' : 'فتح إعدادات الإشعارات'}</button></div>`;
   }
-  if (st.battery === false) h += `<div class="ncard"><b>🔋 اسمح للتطبيق بالعمل في الخلفية</b><span>الهاتف ممكن يوقف التطبيق في الخلفية فلا توصلك الإشعارات وهو مقفول.</span><button class="btn sm" onclick="try{MosuliAndroid.openBatterySettings()}catch(e){}">السماح بالعمل في الخلفية</button></div>`;
+  if (st.battery === false && !ncHidden('batt')) h += `<div class="ncard" style="position:relative;align-self:stretch">${ncX('batt')}<b>🔋 اسمح للتطبيق بالعمل في الخلفية</b><span>الهاتف ممكن يوقف التطبيق في الخلفية فلا توصلك الإشعارات وهو مقفول.</span><button class="btn sm" onclick="try{MosuliAndroid.openBatterySettings()}catch(e){}">السماح بالعمل في الخلفية</button></div>`;
   let autoDone = ''; try { autoDone = localStorage.getItem('mosuli_auto_done'); } catch (e) { }
-  if (st.autostart === false && autoDone !== '1') h += `<div class="ncard"><b>🚀 فعّل التشغيل التلقائي</b><span>التشغيل التلقائي للتطبيق غير مفعّل، وده ممكن يمنع وصول الإشعارات.</span><button class="btn sm" onclick="autoTap()">فتح إعدادات التشغيل التلقائي</button></div>`;
+  if (st.autostart === false && autoDone !== '1') h += `<div class="ncard" style="position:relative;align-self:stretch">${ncX('auto')}<b>🚀 فعّل التشغيل التلقائي</b><span>التشغيل التلقائي للتطبيق غير مفعّل، وده ممكن يمنع وصول الإشعارات.</span><button class="btn sm" onclick="autoTap()">فتح إعدادات التشغيل التلقائي</button></div>`;
   if (!h) { if (box) box.remove(); return; }
   if (!box) { box = document.createElement('div'); box.id = 'ncards'; box.setAttribute('dir', 'rtl'); const hd = document.querySelector('header'); if (hd && hd.parentNode) hd.parentNode.insertBefore(box, hd.nextSibling); else document.body.prepend(box); }
   if (box.innerHTML !== h) box.innerHTML = h;
@@ -1122,3 +1122,7 @@ async function webOrderWatch() {
   Object.keys(cur).forEach(k => { if (old[k] && old[k] !== cur[k] && sndOn()) { MosuliSnd.kind(cur[k] === 'Delivered' ? 'delivered' : 'other'); MosuliSnd.notify('موصلي', '#' + k + ': ' + (ST_NOTE[cur[k]] || stLabel(cur[k]))); } });
 }
 setInterval(webOrderWatch, 120000); setTimeout(webOrderWatch, 8000);
+
+function ncHidden(k) { try { return localStorage.getItem('mosuli_nc_' + k) === '1'; } catch (e) { return false; } }
+const ncX = k => `<button type="button" aria-label="إغلاق" onclick="ncHide('${k}')" style="position:absolute;top:6px;left:8px;background:none;border:0;color:#fff;opacity:.7;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px">×</button>`;
+function ncHide(k) { try { localStorage.setItem('mosuli_nc_' + k, '1'); if (k === 'auto') localStorage.setItem('mosuli_auto_done', '1'); } catch (e) { } notifCards(); }
