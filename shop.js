@@ -571,7 +571,7 @@ function viewLogin() {
   if (authUser()) return viewAccount();
   return authFrame('تسجيل الدخول',
     `${fld('a_email', 'الإيميل أو رقم الموبايل', 'text', 'name@example.com', 'dir="ltr"')}${fld('a_pass', 'كلمة السر', 'password', '', 'dir="ltr"')}
-     <button class="btn wide" onclick="doLogin()">دخول</button>
+     <button class="btn wide" onclick="doLogin()">دخول</button>${bioBtnHTML()}
      <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px"><a href="#/register" style="color:var(--gold2)">إنشاء حساب جديد</a><a href="#/forgot" style="color:var(--gold2)">نسيت كلمة السر؟</a></div>`);
 }
 function viewRegister() {
@@ -607,9 +607,40 @@ async function doLogin() {
   const identifier = gv('a_email'), password = document.getElementById('a_pass').value;
   if (!identifier || !password) return setMsg('اكتب الإيميل أو الموبايل وكلمة السر.');
   const r = await authApi.login({ identifier, password });
-  if (r && r.ok && r.token) { authSet(authFromRes(r)); nextAfterLogin(); return; }
+  if (r && r.ok && r.token) {
+    authSet(authFromRes(r));
+    if (bioAvail() && !bioIsOn()) { bioOffer(identifier, password); return; }
+    nextAfterLogin(); return;
+  }
   setMsg(authErr(r));
 }
+/* Fingerprint (Android app only: window.MosuliAndroid bridge) */
+const bioAvail = () => { try { return !!(window.MosuliAndroid && MosuliAndroid.bioAvailable && MosuliAndroid.bioAvailable()); } catch (e) { return false; } };
+const bioIsOn = () => { try { return !!MosuliAndroid.bioEnabled(); } catch (e) { return false; } };
+const bioBtnHTML = () => bioAvail() && bioIsOn() ? `<button type="button" class="btn wide ghost" style="margin-top:10px" onclick="bioTap()">🔒 الدخول بالبصمة</button>` : '';
+function bioTap() { try { MosuliAndroid.bioLogin(); } catch (e) { } }
+function bioOffer(u, p) {
+  UI._bio = JSON.stringify({ u, p });
+  const d = document.createElement('div'); d.id = 'bioask'; d.setAttribute('dir', 'rtl');
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML = '<div style="background:#14110c;border:1px solid rgba(212,175,90,.5);border-radius:14px;padding:22px;max-width:340px;width:100%;text-align:center;color:#fff"><div style="font-size:34px">🔒</div><b style="display:block;margin:8px 0">تفعيل الدخول بالبصمة</b><p class="hint" style="margin:0 0 16px">تدخل حسابك المرة الجاية ببصمتك بدون ما تكتب كلمة السر.</p><button class="btn wide" id="bioyes">تفعيل</button><button class="btn wide ghost" id="biono" style="margin-top:8px">لاحقًا</button></div>';
+  document.body.appendChild(d);
+  const close = () => { d.remove(); UI._bioNext = null; nextAfterLogin(); };
+  document.getElementById('biono').onclick = close;
+  document.getElementById('bioyes').onclick = () => { UI._bioClose = close; try { MosuliAndroid.bioEnable(UI._bio); } catch (e) { close(); } UI._bio = null; };
+}
+window.onBio = async function (r) {
+  r = r || {};
+  if (r.op === 'enable') { const c = UI._bioClose; UI._bioClose = null; if (c) c(); if (!r.ok && r.err && r.err !== 'CANCEL') toast('تعذّر تفعيل البصمة'); else if (r.ok) toast('تم تفعيل الدخول بالبصمة'); return; }
+  if (r.op === 'login') {
+    if (!r.ok) { if (r.err && r.err !== 'CANCEL') setMsg('تعذّر الدخول بالبصمة. ادخل بكلمة السر.'); return; }
+    let c; try { c = JSON.parse(r.value); } catch (e) { return; }
+    const x = await authApi.login({ identifier: c.u, password: c.p });
+    if (x && x.ok && x.token) { authSet(authFromRes(x)); nextAfterLogin(); return; }
+    if (x && x.error === 'BAD_LOGIN') { try { MosuliAndroid.bioDisable(); } catch (e) { } setMsg('كلمة السر اتغيّرت. ادخل بكلمة السر وفعّل البصمة من جديد.'); render(); return; }
+    setMsg(authErr(x));
+  }
+};
 async function doRegister() {
   const a = { name: gv('a_name'), email: gv('a_email'), phone: gv('a_phone'), password: document.getElementById('a_pass').value };
   if (a.name.length < 2) return setMsg(AUTH_ERR.BAD_NAME);
