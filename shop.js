@@ -634,7 +634,7 @@ function viewForgot() {
 function viewOrders() {
   const a = authUser(); if (!a) { UI._next = '#/orders'; return viewLogin(); }
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
-    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. ${UI._retAmt ? ' قيمة الاسترداد: <b>' + nf(UI._retAmt) + ' ' + cur() + '</b>.' : ''} هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
+    ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. ${UI._retAmt ? ' قيمة الاسترداد: <b>' + nf(UI._retAmt) + ' ' + cur() + '</b>.' + (UI._retShip === 20 ? ' تم خصم ٢٠ ج.م رسوم الشحن لأن الطلب كان بشحن مجاني.' : ' الشحن لا يُسترد.') : ''} هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.${retDlTxt()}</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>الطلبات</b><a class="btn sm ghost" href="#/track">تتبع طلب برقمه</a></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
 function viewAccount() {
@@ -896,7 +896,7 @@ async function retSubmit(no) {
   RF.busy = true;
   const r = await cloudRpc('account_request_return', { token: a.token, order_no: String(no), reason, refund_method: RF.method, refund_account: acct, details: det || null, photos: RF.photos, items: sel.length ? sel : undefined });
   RF.busy = false;
-  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retAmt = r.refund_amount != null ? Number(r.refund_amount) : null; UI._retFull = r.full; UI._retDl = r.deadline || ''; go('#/orders'); return; }
+  if (r && r.ok) { RF.photos = []; RF.acct = ''; UI._retDone = no; UI._retAmt = r.refund_amount != null ? Number(r.refund_amount) : null; UI._retShip = Number(r.shipping_deducted) || 0; UI._retFull = r.full; UI._retDl = r.deadline || ''; go('#/orders'); return; }
   bad(r && r.network ? 'تعذّر الاتصال. جرّب مرة أخرى.' : (RET_ERR[r && r.error] || 'تعذّر إرسال الطلب. جرّب مرة أخرى.'));
 }
 
@@ -1188,6 +1188,7 @@ function orderDetail(o, rx, st) {
     if (rit.length) h += '<div class="hint" style="margin-top:4px"><b>المنتجات المرتجعة:</b>' + rit.map(x => '<div>' + esc(x.name || prodName(x.product) || 'منتج') + ((x.size_ml || x.size) ? ' · ' + esc(arDigits(x.size_ml || x.size)) + ' مل' : '') + ' × ' + esc(arDigits(x.qty)) + '</div>').join('') + '</div>';
     h += (rx.reason ? `<div class="hint">سبب الإرجاع: ${esc(rx.reason)}</div>` : '') + (m ? `<div class="hint">طريقة الاسترداد: ${esc(m)}</div>` : '') + (rx.admin_note ? `<div style="padding:8px;border:1px solid var(--gold2);margin-top:6px"><b>ملاحظة من الإدارة:</b> ${esc(rx.admin_note)}</div>` : '');
     if (rx.refund_amount != null && Number(rx.refund_amount) > 0) h += `<div class="hint">مبلغ الاسترداد: <b>${nf(Number(rx.refund_amount))} ${cur()}</b></div>`;
+    if (rx.shipping_deducted != null) h += `<div class="hint">${Number(rx.shipping_deducted) === 20 ? 'تم خصم ٢٠ ج.م رسوم الشحن لأن الطلب كان بشحن مجاني.' : 'الشحن لا يُسترد.'}</div>`;
   });
   const items = o.items || o.lines || []; let it = '';
   const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
@@ -1232,11 +1233,12 @@ async function retInit() {
   if (RF.no !== no) { RF.no = no; RF.lines = null; RF.sel = {}; }
   if (!RF.lines) {
     const a = authUser(); if (!a) return;
-    const r = await authApi.orders(a.token);
+    const [r, rr] = await Promise.all([authApi.orders(a.token), cloudRpc('account_my_returns', { token: a.token })]);
     const list = (r && (r.orders || (Array.isArray(r) ? r : null))) || [];
     const o = list.find(x => String(x.order_no || x.no) === String(no));
+    RF.prior = ((rr && (rr.returns || (Array.isArray(rr) ? rr : []))) || []).some(x => String(x.order_no) === String(no) && x.status !== 'rejected');
     if (!o || !Array.isArray(o.items) || !o.items.length) { RF.lines = []; box.innerHTML = '<div class="hint">هيتم إرجاع الطلب كاملًا.</div>'; return; }
-    RF.lines = retLines(o); RF.ship = Number(o.shipping) || 0;
+    RF.lines = retLines(o); RF.free = Number(o.shipping) === 0; RF.first = !RF.prior;
   }
   retItemsPaint();
 }
@@ -1249,10 +1251,10 @@ function retItemsPaint() {
       <div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn sm ghost" ${dis ? 'disabled' : ''} onclick="retStep('${esc(l.key)}',-1)" aria-label="إنقاص">−</button><b style="min-width:22px;text-align:center">${esc(arDigits(n))}</b><button type="button" class="btn sm ghost" ${dis ? 'disabled' : ''} onclick="retStep('${esc(l.key)}',1)" aria-label="زيادة">+</button></div></div>`;
   }).join('');
   const sel = retSel(), cnt = sel.reduce((t, x) => t + x.qty, 0);
-  const full = RF.lines.every(l => !l.left || ((RF.sel || {})[l.key] || 0) === l.left) && cnt > 0;
-  const est = RF.lines.reduce((t, l) => t + l.price * (((RF.sel || {})[l.key]) || 0), 0) + (full ? (RF.ship || 0) : 0);
+  const ded = (RF.free && RF.first && cnt > 0) ? 20 : 0;
+  const est = Math.max(0, RF.lines.reduce((t, l) => t + l.price * (((RF.sel || {})[l.key]) || 0), 0) - ded);
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>اختر المنتجات اللي عايز ترجعها</b><button type="button" class="btn sm ghost" onclick="retAll()">إرجاع الكل</button></div>${rows}
-    <div class="okbox" style="margin-top:10px">${cnt ? `هترجع ${esc(arDigits(cnt))} من الزجاجات · تقدير الاسترداد: <b>${nf(est)} ${cur()}</b><div class="hint">${full && RF.ship ? 'شامل الشحن لأنك بترجع كل المتبقي من الطلب.' : 'الشحن بيتضاف بس لو رجّعت كل المتبقي من الطلب.'} المبلغ النهائي بيتأكد بعد مراجعة المنتج.</div>` : 'لسه ما اخترتش أي منتج.'}</div>`;
+    <div class="okbox" style="margin-top:10px">${cnt ? `هترجع ${esc(arDigits(cnt))} من الزجاجات · تقدير الاسترداد: <b>${nf(est)} ${cur()}</b><div class="hint">${ded ? 'تم خصم ٢٠ ج.م رسوم الشحن لأن الطلب كان بشحن مجاني.' : 'الشحن لا يُسترد.'} المبلغ النهائي بيتأكد بعد مراجعة المنتج.</div>` : 'لسه ما اخترتش أي منتج.'}</div>`;
 }
 function retStep(k, d) { const l = (RF.lines || []).find(x => x.key === k); if (!l) return; RF.sel = RF.sel || {}; RF.sel[k] = Math.max(0, Math.min(l.left, (RF.sel[k] || 0) + d)); retItemsPaint(); }
 function retAll() { RF.sel = {}; (RF.lines || []).forEach(l => { if (l.left) RF.sel[l.key] = l.left; }); retItemsPaint(); }
