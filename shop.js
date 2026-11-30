@@ -444,7 +444,7 @@ function pageSounds() {
   const h = location.hash;
   if (h === _snHash) return; _snHash = h;
   if (/^#\/p\//.test(h)) chimeSound();
-  else if (/^#\/done\//.test(h) && UI._justOrdered) { UI._justOrdered = false; chaChingSound(); }
+  else if (/^#\/done\//.test(h) && UI._justOrdered) { UI._justOrdered = false; chaChingSound(); setTimeout(() => { try { if (window.MosuliAndroid && MosuliAndroid.playReceivedSound) MosuliAndroid.playReceivedSound(); } catch (e) { } }, 1500); }
 }
 
 let _mistRun = 0;
@@ -919,7 +919,9 @@ function toneCur() { try { return Number(MosuliAndroid.getNotifTone()); } catch 
 function toneHTML() {
   if (!(window.MosuliAndroid && MosuliAndroid.getNotifTone && MosuliAndroid.setNotifTone)) return '';
   const c = toneCur();
-  return `<div id="tonebox" style="margin-top:14px"><b style="display:block;margin-bottom:8px">🔔 نغمة الإشعارات</b>${TONES.map((n, i) => `<button type="button" class="btn sm ${i === c ? '' : 'ghost'}" style="margin:0 0 6px 6px" onclick="tonePick(${i})">${i === c ? '✓ ' : ''}${n}</button>`).join('')}</div>`;
+  let cf = true; try { if (MosuliAndroid.getConfirmNotif) cf = !!MosuliAndroid.getConfirmNotif(); } catch (e) { }
+  const cfh = (window.MosuliAndroid && MosuliAndroid.setConfirmNotif) ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:13px"><input type="checkbox" ${cf ? 'checked' : ''} onchange="try{MosuliAndroid.setConfirmNotif(this.checked)}catch(e){}"> إشعار تأكيد استلام الطلب</label>` : '';
+  return `<div id="tonebox" style="margin-top:14px"><b style="display:block;margin-bottom:8px">🔔 نغمة الإشعارات</b>${TONES.map((n, i) => `<button type="button" class="btn sm ${i === c ? '' : 'ghost'}" style="margin:0 0 6px 6px" onclick="tonePick(${i})">${i === c ? '✓ ' : ''}${n}</button>`).join('')}${cfh}</div>`;
 }
 function tonePick(i) {
   try { MosuliAndroid.setNotifTone(i); if (MosuliAndroid.previewNotifTone) MosuliAndroid.previewNotifTone(i); } catch (e) { }
