@@ -233,6 +233,7 @@ function storeShell(parts) {
   else if (view === 'wishlist') body = viewWishlist();
   else if (view === 'return') body = viewReturnForm(parts[1]);
   else if (view === 'returns') body = viewReturns();
+  else if (view === 'contact') body = viewContact();
   else if (view === 'admin') body = adminShell([]);
   else body = '<div class="empty">الصفحة غير موجودة · <a href="#/">الرئيسية</a></div>';
   return headerHTML() + body + footerHTML();
@@ -264,7 +265,7 @@ function footerHTML() {
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
     <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
     <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
-    <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a><a id="pwaBtn" href="javascript:void(0)" onclick="pwaInstall()" style="display:none">${isAr() ? 'ثبّت المتجر على شاشتك' : 'Install the store app'}</a></div>
+    <div><h4>${t('contact')}</h4><a href="#/contact">${isAr() ? 'تواصل معنا' : 'Contact us'}</a><a href="mailto:msuli.st0re@gmail.com" dir="ltr" style="unicode-bidi:plaintext">msuli.st0re@gmail.com</a><a>WhatsApp</a><a>Instagram</a><a>TikTok</a><a id="pwaBtn" href="javascript:void(0)" onclick="pwaInstall()" style="display:none">${isAr() ? 'ثبّت المتجر على شاشتك' : 'Install the store app'}</a></div>
   </footer>
   ${DB.live ? '' : `<div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`}`;
 }
@@ -360,7 +361,7 @@ function viewReturns() {
   <h2>٧. الإرجاع الجزئي</h2><p>يمكنك تقديم أكثر من طلب إرجاع لنفس الطلب على مراحل، في حدود الكمية المتبقية وخلال ١٤ يومًا من الاستلام، بشرط ألا يكون لديك طلب إرجاع آخر بانتظار المراجعة لنفس الطلب.</p>
   <h2>٨. الاسترداد</h2><p>نرسل المبلغ فور التأكد من حالة المنتج، عن طريق فودافون كاش أو إنستاباي حسب اختيارك. المبلغ المسترد هو قيمة المنتجات المرتجعة فقط، ورسوم الشحن لا تُسترد.</p>
   <h2>٩. الطلبات بشحن مجاني</h2><p>إذا كان الطلب بشحن مجاني (بقيمة ١٠٠٠ جنيه أو أكثر)، تُخصم ٢٠ جنيهًا من المبلغ المسترد، وهي رسوم الشحن المعتادة. يُطبَّق الخصم مرة واحدة فقط لكل طلب، عند أول طلب إرجاع له، ولا يُخصم شيء في طلبات الإرجاع اللاحقة لنفس الطلب. طلب الإرجاع المرفوض لا يُحسب أولَ طلب.</p>
-  <h2>١٠. أي تفاصيل أخرى</h2><p>لأي سؤال عن مصاريف شحن الإرجاع أو أي تفاصيل أخرى، تواصل معنا عبر واتساب.</p>
+  <h2>١٠. أي تفاصيل أخرى</h2><p>لأي سؤال عن مصاريف شحن الإرجاع أو أي تفاصيل أخرى، تواصل معنا عبر واتساب أو على الإيميل: <a href="mailto:msuli.st0re@gmail.com" dir="ltr">msuli.st0re@gmail.com</a>.</p>
   <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a> <a class="btn ghost" href="#/shop">تصفح العطور</a></p></div>`
   : `<div class="wrap rp" style="padding:30px 18px;max-width:820px">
   <h1>Returns & tester policy</h1>
@@ -373,7 +374,7 @@ function viewReturns() {
   <h2>7. Partial returns</h2><p>You can send more than one return request for the same order, in steps, within the remaining quantity and within 14 days of delivery, as long as no other return for that order is still under review.</p>
   <h2>8. Refund</h2><p>We send the refund as soon as we verify the product's condition, by Vodafone Cash or InstaPay as you choose. The refund is the value of the returned products only. Shipping is never refunded.</p>
   <h2>9. Orders with free shipping</h2><p>If the order had free shipping (1000 EGP or more), 20 EGP, the standard shipping fee, is deducted from the refund. The deduction applies once per order, on its first return only. Later returns for the same order have no deduction. A rejected return does not count as the first return.</p>
-  <h2>10. Anything else</h2><p>For questions about return shipping cost or any other detail, contact us on WhatsApp.</p>
+  <h2>10. Anything else</h2><p>For questions about return shipping cost or any other detail, contact us on WhatsApp or by email: <a href="mailto:msuli.st0re@gmail.com" dir="ltr">msuli.st0re@gmail.com</a>.</p>
   <p><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">Contact us on WhatsApp</a></p></div>`;
 }
 function agingText(m) {
@@ -444,3 +445,12 @@ const saleRibbon = p => p && p.variants && p.variants.some(offerOn) ? `<span cla
 const offerBadge = v => offerOn(v) ? `<div class="obadge"><b>${isAr() ? 'عرض الافتتاح' : 'Opening offer'}</b><span>${isAr() ? 'خصم ' + arDigits(regOf(v) - v.price) + ' ج.م' : (regOf(v) - v.price) + ' EGP off'}</span></div>` : '';
 const offerBox = extra => `<div class="offerbox ${extra || ''}"><b>${isAr() ? 'عرض الافتتاح' : 'Grand opening offer'}</b><span>${isAr() ? 'سعر افتتاح المتجر لفترة محدودة' : 'Store opening price for a limited time'}</span></div>`;
 const minVar = p => p.variants.reduce((a, b) => (b.price < a.price ? b : a));
+
+function viewContact() {
+  const ar = isAr();
+  return `<div class="wrap" style="padding-top:26px;max-width:720px"><div class="sechead"><div><h2>${ar ? 'تواصل معنا' : 'Contact us'}</h2><div class="sub">${ar ? 'يسعدنا نرد على أي سؤال عن العطور أو الطلبات.' : 'We are glad to answer any question about perfumes or orders.'}</div></div></div>
+  <div class="panel"><div class="pb" style="display:grid;gap:16px">
+    <div><b>${ar ? 'واتساب' : 'WhatsApp'}</b><div style="margin-top:8px"><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">${ar ? 'تواصل معنا عبر واتساب' : 'Contact us on WhatsApp'}</a></div></div>
+    <div><b>${ar ? 'الإيميل' : 'Email'}</b><div style="margin-top:8px"><a href="mailto:msuli.st0re@gmail.com" dir="ltr" style="color:var(--gold2);font-size:16px;display:inline-block;padding:8px 0">msuli.st0re@gmail.com</a></div></div>
+  </div></div></div>`;
+}
