@@ -800,7 +800,7 @@ function viewReturnForm(no) {
   return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/account" class="hint">رجوع</a></div><div class="pb">
     <div class="okbox" style="margin-bottom:12px">الشروط: المنتج مغلق ولم يُستخدم، وفي عبوته الأصلية، وخلال ١٤ يومًا من الاستلام. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
     <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
-    <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)"><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div class="hint">حتى ٣ صور.</div></div>
+    <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><label for="r_photos" class="btn sm" id="r_pick" onclick="return retNative(event)" style="display:inline-block;cursor:pointer">📷 اختيار الصور</label> <span id="r_cnt" class="hint"></span><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div id="r_perr" class="err"></div><div class="hint">حتى ٣ صور واضحة للمنتج وهو مغلق.</div></div>
     <div style="font-size:11.5px;color:var(--mut);margin:12px 0 8px">طريقة الاسترداد <i style="color:var(--bad);font-style:normal">*</i></div>
     <div class="paym ${RF.method === 'vodafone' ? 'on' : ''}" onclick="retMethod('vodafone')"><div class="dot"></div><div><b>فودافون كاش</b></div></div>
     <div class="paym ${RF.method === 'instapay' ? 'on' : ''}" onclick="retMethod('instapay')"><div class="dot"></div><div><b>إنستاباي</b></div></div>
@@ -810,19 +810,50 @@ function viewReturnForm(no) {
     <button class="btn wide" style="margin-top:10px" onclick="retSubmit('${esc(no)}')">إرسال طلب الإرجاع</button></div></div></div>`;
 }
 function retMethod(m) { const r = document.getElementById('r_reason'), a = document.getElementById('r_acct'); const keep = { r: r && r.value, a: a && a.value }; RF.method = m; render(); const r2 = document.getElementById('r_reason'); if (r2 && keep.r) r2.value = keep.r; retPrev(); }
-function retPrev() { const p = document.getElementById('r_prev'); if (p) p.innerHTML = RF.photos.map(x => `<img src="${x}" style="width:72px;height:72px;object-fit:cover;border:1px solid var(--line)">`).join(''); }
-function shrink(file) {
-  return new Promise(res => {
-    const im = new Image(), u = URL.createObjectURL(file);
-    im.onload = () => { const m = 1280, k = Math.min(1, m / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.7)); };
-    im.onerror = () => { URL.revokeObjectURL(u); res(null); };
-    im.src = u;
-  });
+function retPrev() {
+  const p = document.getElementById('r_prev'); if (p) p.innerHTML = RF.photos.map((x, i) => `<span style="position:relative"><img src="${x}" style="width:72px;height:72px;object-fit:cover;border:1px solid var(--line)"><b onclick="retDel(${i})" style="position:absolute;top:-6px;inset-inline-end:-6px;background:#b01818;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;cursor:pointer">×</b></span>`).join('');
+  const c = document.getElementById('r_cnt'); if (c) c.textContent = RF.photos.length ? 'تم اختيار ' + arDigits(RF.photos.length) + ' من ٣ صور' : 'لم يتم اختيار صور';
+  const l = document.getElementById('r_pick'); if (l) l.textContent = RF.photos.length ? '📷 إضافة / تغيير الصور' : '📷 اختيار الصور';
+}
+/* If the APK exposes a native picker, use it (returns JPEG data URLs via window.onPickedImages). Otherwise the normal file input is used. */
+function retNative(e) {
+  try { if (window.MosuliAndroid && MosuliAndroid.pickImages) { e.preventDefault(); MosuliAndroid.pickImages(3 - RF.photos.length); return false; } } catch (x) { }
+  return true;
+}
+window.onPickedImages = async function (arr) {
+  if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+  for (const d of (arr || [])) { if (RF.photos.length >= 3) break; if (typeof d === 'string' && d.indexOf('data:image') === 0) RF.photos.push(d); }
+  retPrev();
+};
+function retDel(i) { RF.photos.splice(i, 1); retPrev(); }
+function readDataURL(file) { return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(file); }); }
+function loadImg(src) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+async function shrink(file) {
+  let im = null, u = null;
+  try { u = URL.createObjectURL(file); im = await loadImg(u); } catch (e) { }
+  if (u) try { URL.revokeObjectURL(u); } catch (e) { }
+  if (!im) { const d = await readDataURL(file); if (d) im = await loadImg(d); }
+  if (!im && window.createImageBitmap) { try { im = await createImageBitmap(file); } catch (e) { } }
+  if (!im) return null;
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height; if (!w || !h) return null;
+  const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
 }
 async function retPick(inp) {
-  const files = [...inp.files].slice(0, 3); RF.photos = [];
-  for (const f of files) { const d = await shrink(f); if (d) RF.photos.push(d); }
+  const err = document.getElementById('r_perr'); if (err) err.textContent = '';
+  const files = [...(inp.files || [])];
+  if (!files.length) return;
+  const c = document.getElementById('r_cnt'); if (c) c.textContent = 'جاري تجهيز الصور...';
+  let bad = 0;
+  for (const f of files) {
+    if (RF.photos.length >= 3) break;
+    const d = await shrink(f); if (d) RF.photos.push(d); else bad++;
+  }
+  try { inp.value = ''; } catch (e) { }
   retPrev();
+  if (bad && err) err.textContent = 'تعذّر قراءة ' + arDigits(bad) + ' من الصور. جرّب صورة JPG أو PNG.';
+  if (files.length + RF.photos.length > 3 && RF.photos.length >= 3 && err && !bad) err.textContent = 'الحد الأقصى ٣ صور.';
 }
 async function retSubmit(no) {
   if (RF.busy) return;
