@@ -1009,10 +1009,13 @@ async function vipLoadMe() {
   if (r && r.ok) { VIP.me = r; const b = document.getElementById('vipbox'); if (b) b.outerHTML = vipBoxHTML(); }
 }
 async function vipSetImg(d) {
-  const im = await loadImg(d); if (!im) { const e = document.getElementById('vip_err'); if (e) e.textContent = 'تعذّر قراءة الصورة.'; return; }
+  let im = await loadImg(d); if (!im && window.createImageBitmap) { try { const bl = await (await fetch(d)).blob(); im = await createImageBitmap(bl); } catch (x) { } }
+  if (!im) { const e = document.getElementById('vip_err'); if (e) e.textContent = 'تعذّر قراءة الصورة. اختر صورة بصيغة JPG أو PNG.'; return; }
   const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, sq = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 192;
-  c.getContext('2d').drawImage(im, (w - sq) / 2, (h - sq) / 2, sq, sq, 0, 0, 192, 192);
-  VIP.img = c.toDataURL('image/jpeg', 0.8); VIP.clear = false;
+  const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 192, 192); cx.drawImage(im, (w - sq) / 2, (h - sq) / 2, sq, sq, 0, 0, 192, 192);
+  let q = 0.85, u = c.toDataURL('image/jpeg', q); while (u.length > 100000 && q > 0.3) { q -= 0.15; u = c.toDataURL('image/jpeg', q); }
+  if (u.indexOf('data:image/jpeg;base64,') !== 0) { const e = document.getElementById('vip_err'); if (e) e.textContent = 'تعذّر تجهيز الصورة. جرّب صورة أخرى.'; return; }
+  VIP.img = u; VIP.clear = false;
   const av = document.getElementById('vip_av'); if (av) av.innerHTML = `<img src="${VIP.img}" style="width:100%;height:100%;object-fit:cover">`;
 }
 async function vipFile(inp) { const f = inp.files && inp.files[0]; if (!f) return; const d = await readDataURL(f); if (d) vipSetImg(d); }
@@ -1022,9 +1025,9 @@ async function vipSave() {
   const a = authUser(); if (!a) return; const er = document.getElementById('vip_err'); er.className = 'err'; er.textContent = '';
   const show = document.getElementById('vip_show').checked, nm = gv('vip_name').slice(0, 30);
   if (VIP.img && VIP.img.length > 205000) { er.textContent = 'الصورة كبيرة، اختر صورة أصغر.'; return; }
-  const r = await cloudRpc('account_set_vip', { token: a.token, show, display_name: nm, img: VIP.img || '', clear_img: !!VIP.clear });
+  const r = await cloudRpc('account_set_vip', { token: a.token, show, display_name: nm, img: VIP.img || null, clear_img: !!VIP.clear });
   if (r && r.ok) { er.className = 'okbox'; er.textContent = 'تم الحفظ.'; VIP.img = null; VIP.clear = false; VIP.loaded = false; VIP.me = null; vipLoadMe(); vipStripLoad(true); }
-  else er.textContent = 'تعذّر الحفظ. جرّب مرة أخرى' + (r && r.error ? ' (' + esc(String(r.error)) + ')' : '') + '.';
+  else er.textContent = 'تعذّر الحفظ. جرّب مرة أخرى' + (r && r.error === 'BAD_IMAGE' ? ' (الصورة غير مقبولة، اختر صورة JPG أو PNG أخرى)' : (r && r.error ? ' (' + esc(String(r.error)) + ')' : '')) + '.';
 }
 let VS = { list: null, t: 0 };
 async function vipStripLoad(force) {
