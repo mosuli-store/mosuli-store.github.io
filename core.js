@@ -398,7 +398,7 @@ function lazyImages() {
   els.forEach(e => { if (e.closest('.mq')) { _imgQ.push(e); } else _imgObs.observe(e); }); imgPump();
 }
 const _render0 = render;
-render = function () { if (!DB.settings.wa || DB.settings.wa === '201000000000') DB.settings.wa = '201021282460'; _render0(); lazyImages(); if (typeof heroInit === 'function') heroInit(); if (typeof verLine === 'function') verLine(); if (typeof pageSounds === 'function') pageSounds(); if (typeof notifCards === 'function') notifCards(); };
+render = function () { if (!DB.settings.wa || DB.settings.wa === '201000000000') DB.settings.wa = '201021282460'; _render0(); lazyImages(); if (typeof heroInit === 'function') heroInit(); if (typeof verLine === 'function') verLine(); if (typeof pageSounds === 'function') pageSounds(); if (typeof notifCards === 'function') notifCards(); if (typeof vipStripLoad === 'function') vipStripLoad(); };
 
 function productCard(p) {
   const badge = isAr() ? p.badgeAr : p.badgeEn;

@@ -638,7 +638,7 @@ function viewAccount() {
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
     <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
-    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${toneHTML()}</div></div>
+    <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
     ${UI._retDone ? `<div class="okbox" style="margin-top:16px">تم إرسال طلب الإرجاع للطلب #${esc(UI._retDone)}. هنراجع حالة المنتج وبعدها نرسل المبلغ عن طريق فودافون كاش أو إنستاباي.</div>` : ''}
     <div class="panel" style="margin-top:16px"><div class="ph"><b>طلباتي</b></div><div class="pb" id="aord"><div class="hint">جاري التحميل...</div></div></div></div>`;
 }
@@ -822,6 +822,7 @@ function retNative(e) {
 }
 window.onPickedImages = async function (arr) {
   if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+  if (window.__vipPick) { window.__vipPick = false; const d = Array.isArray(arr) ? arr.find(x => typeof x === 'string' && x.indexOf('data:image') === 0) : null; if (d) vipSetImg(d); else { const e2 = document.getElementById('vip_err'); if (e2) e2.textContent = 'لم يتم اختيار صورة. جرّب مرة أخرى.'; } return; }
   const err = document.getElementById('r_perr'); if (err) err.textContent = '';
   let n = 0;
   for (const d of (Array.isArray(arr) ? arr : [])) { if (RF.photos.length >= 3) break; if (typeof d === 'string' && d.indexOf('data:image') === 0) { let x = d; if (d.length > 600000) { try { const im = await loadImg(d); if (im) { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); x = c.toDataURL('image/jpeg', 0.7); } } catch (e) { } } RF.photos.push(x); n++; } }
@@ -986,3 +987,56 @@ function mosMusicInit() {
 
 }
 if (document.readyState === 'complete') mosMusicInit(); else addEventListener('load', mosMusicInit);
+
+/* ===== VIP strip ===== */
+const VIP = { me: null, img: null, clear: false, loaded: false };
+function vipBoxHTML() {
+  setTimeout(vipLoadMe, 0);
+  const m = VIP.me || {}, im = VIP.clear ? '' : (VIP.img || m.avatar || '');
+  return `<div id="vipbox" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#3a3326)"><b>الصورة الشخصية وشريط العملاء المميزين</b>
+  <div style="display:flex;align-items:center;gap:12px;margin:12px 0">
+    <div id="vip_av" style="width:64px;height:64px;border-radius:50%;border:1px solid var(--gold2);overflow:hidden;background:#1b1812;display:flex;align-items:center;justify-content:center;font-size:26px">${im ? `<img src="${esc(im)}" style="width:100%;height:100%;object-fit:cover">` : '👤'}</div>
+    <div><label class="btn sm" style="cursor:pointer;display:inline-block">📷 اختيار صورة<input id="vip_file" type="file" accept="image/*" style="display:none" onchange="vipFile(this)"></label>
+    ${im ? ' <button class="btn sm ghost" onclick="vipRemove()">حذف الصورة</button>' : ''}</div></div>
+  ${fld('vip_name', 'الاسم الظاهر (اختياري، 30 حرف كحد أقصى)', 'text', '', 'maxlength="30" value="' + esc(m.vip_name || '') + '"')}
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0"><input type="checkbox" id="vip_show" ${m.show_vip ? 'checked' : ''}> أوافق على ظهور اسمي وصورتي في شريط العملاء المميزين</label>
+  <p class="hint">يظهر الشريط لمن أتمّ أكثر من 10 طلبات وأضاف صورة. لا يظهر الإيميل أو الموبايل أبدًا.</p>
+  <button class="btn sm" onclick="vipSave()">حفظ</button><div id="vip_err" class="err" style="margin-top:8px"></div></div>`;
+}
+async function vipLoadMe() {
+  const a = authUser(); if (!a || VIP.loaded || !window.cloudRpc) return; VIP.loaded = true;
+  const r = await authApi.me(a.token);
+  if (r && r.ok) { VIP.me = r; const b = document.getElementById('vipbox'); if (b) b.outerHTML = vipBoxHTML(); }
+}
+async function vipSetImg(d) {
+  const im = await loadImg(d); if (!im) { const e = document.getElementById('vip_err'); if (e) e.textContent = 'تعذّر قراءة الصورة.'; return; }
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, sq = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 192;
+  c.getContext('2d').drawImage(im, (w - sq) / 2, (h - sq) / 2, sq, sq, 0, 0, 192, 192);
+  VIP.img = c.toDataURL('image/jpeg', 0.8); VIP.clear = false;
+  const av = document.getElementById('vip_av'); if (av) av.innerHTML = `<img src="${VIP.img}" style="width:100%;height:100%;object-fit:cover">`;
+}
+async function vipFile(inp) { const f = inp.files && inp.files[0]; if (!f) return; const d = await readDataURL(f); if (d) vipSetImg(d); }
+function vipRemove() { VIP.img = null; VIP.clear = true; const av = document.getElementById('vip_av'); if (av) av.textContent = '👤'; }
+document.addEventListener('click', e => { try { const l = e.target.closest && e.target.closest('label[class*=btn]'); if (l && l.querySelector('#vip_file') && window.MosuliAndroid && MosuliAndroid.pickImages) { e.preventDefault(); window.__vipPick = true; MosuliAndroid.pickImages(1); } } catch (x) { } }, true);
+async function vipSave() {
+  const a = authUser(); if (!a) return; const er = document.getElementById('vip_err'); er.className = 'err'; er.textContent = '';
+  const show = document.getElementById('vip_show').checked, nm = gv('vip_name').slice(0, 30);
+  if (VIP.img && VIP.img.length > 205000) { er.textContent = 'الصورة كبيرة، اختر صورة أصغر.'; return; }
+  const r = await cloudRpc('account_set_vip', { token: a.token, show, display_name: nm, img: VIP.img || '', clear_img: !!VIP.clear });
+  if (r && r.ok) { er.className = 'okbox'; er.textContent = 'تم الحفظ.'; VIP.img = null; VIP.clear = false; VIP.loaded = false; VIP.me = null; vipLoadMe(); vipStripLoad(true); }
+  else er.textContent = 'تعذّر الحفظ. جرّب مرة أخرى' + (r && r.error ? ' (' + esc(String(r.error)) + ')' : '') + '.';
+}
+let VS = { list: null, t: 0 };
+async function vipStripLoad(force) {
+  if (!window.cloudRpc || !DB.live) return;
+  if (!force && VS.list && Date.now() - VS.t < 300000) return vipStripDraw();
+  const r = await cloudRpc('store_vip_list', {}); VS.t = Date.now();
+  VS.list = Array.isArray(r) ? r : (r && Array.isArray(r.list) ? r.list : []); vipStripDraw();
+}
+function vipStripDraw() {
+  const f = document.querySelector('footer'); let d = document.getElementById('vipstrip');
+  if (!f || !VS.list || !VS.list.length) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'vipstrip'; f.parentNode.insertBefore(d, f); }
+  const it = VS.list.map(v => `<div style="display:inline-flex;align-items:center;gap:8px;margin:0 18px"><img src="${esc(v.avatar || '')}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--gold2)"><span>${esc(v.name || '')}</span></div>`).join('');
+  d.innerHTML = `<style>@keyframes vipsc{from{transform:translateX(0)}to{transform:translateX(50%)}}#vipstrip .tr{display:inline-block;white-space:nowrap;animation:vipsc ${Math.max(14, VS.list.length * 6)}s linear infinite}</style><div style="text-align:center;font-size:13px;color:var(--gold2);padding-top:14px">عملاؤنا المميزون ✦</div><div dir="ltr" style="overflow:hidden;padding:12px 0;background:rgba(0,0,0,.25)"><div class="tr" dir="rtl">${it}${it}</div></div>`;
+}
