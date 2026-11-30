@@ -764,6 +764,12 @@ async function aordInit() {
   let list = r && (r.orders || r.items || (Array.isArray(r) ? r : null));
   if (!r || (!r.ok && !Array.isArray(r))) { el.innerHTML = '<div class="hint">تعذّر تحميل الطلبات.</div>'; retPanel(rr, null); return; }
   list = (list || []).slice();
+  /* remember every order we have ever seen on this account so history never disappears */
+  const hk = 'mosuli_hist_' + ((a.user && (a.user.email || a.user.phone)) || 'x'); let H = {}; try { H = JSON.parse(localStorage.getItem(hk) || '{}'); } catch (e) { }
+  list.forEach(o => { H[String(o.order_no || o.no)] = o; });
+  const seen0 = new Set(list.map(o => String(o.order_no || o.no)));
+  Object.keys(H).forEach(k => { if (!seen0.has(k)) list.push(Object.assign({}, H[k], { _kept: 1 })); });
+  try { localStorage.setItem(hk, JSON.stringify(H)); } catch (e) { }
   /* keep an order visible even if the orders list dropped it after its return was accepted */
   const have = new Set(list.map(o => String(o.order_no || o.no)));
   Object.keys(RM).forEach(k => { if (!have.has(k) && /^(approved|received|refunded)$/.test(RM[k].status)) list.push({ order_no: k, status: 'Returned', total: RM[k].total != null ? RM[k].total : null }); });
@@ -771,13 +777,13 @@ async function aordInit() {
   if (!list.length) { el.innerHTML = '<div class="empty">مفيش طلبات لسه.</div>'; return; }
   el.innerHTML = list.map(o => {
     const no = o.order_no || o.no, st = o.status, tot = o.total;
-    const can = o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing');
+    const can = !o._kept && (o.cancellable != null ? o.cancellable : (st === 'Confirmed' || st === 'Preparing'));
     const rx = RM[String(no)], rs = (rx && rx.status) || o.return_status || (o.return && o.return.status) || '', rnote = rx && rx.admin_note || '';
     const delivered = st === 'Delivered' || st === 'تم التسليم';
     const fin = st === 'Returned' || /^(approved|received|refunded)$/.test(rs);
-    if (fin) return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st returned">تم الاسترجاع</span></div>`;
-    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((o.returnable != null ? o.returnable : delivered) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
-    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</div>`;
+    if (fin) return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st returned">تم الاسترجاع</span>${orderDetail(o, rx, st)}</div>`;
+    const retBtn = rs ? `<span class="st ret${String(rs).toLowerCase()}">${RET_AR[rs] || rs}</span>` : ((!o._kept && (o.returnable != null ? o.returnable : delivered)) ? `<a class="btn sm ghost" href="#/return/${esc(no)}">طلب مرتجع</a>` : '');
+    return `<div class="line" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(no)}${tot != null ? ' · ' + nf(Number(tot)) + ' ' + cur() : ''}</b></div><span class="st ${String(st).toLowerCase()}">${stLabel(st)}</span>${can ? `<button class="btn sm ghost" onclick="acctCancel('${esc(no)}')">إلغاء الطلب</button>` : ''}${retBtn}${rs ? `<div class="hint" style="width:100%">${RET_HINT[rs] || ''}${rnote ? `<div style="margin-top:6px;padding:8px;border:1px solid var(--gold2);color:var(--ink,#eee)"><b>ملاحظة من الإدارة:</b> ${esc(rnote)}</div>` : ''}</div>` : ''}</${orderDetail(o, rx, st)}</div>`;
   }).join('');
 }
 async function acctCancel(no) {
@@ -1148,4 +1154,27 @@ function retPanel(rr, orders) {
     return `<div class="line" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(x.order_no || '')}</b>${d ? `<div class="hint">${esc(d)}</div>` : ''}</div><span class="st ${fin ? 'returned' : 'ret' + String(st).toLowerCase()}">${esc(lab)}</span>
       ${x.reason ? `<div class="hint" style="width:100%">السبب: ${esc(x.reason)}</div>` : ''}${m ? `<div class="hint" style="width:100%">طريقة الاسترداد: ${esc(m)}</div>` : ''}${x.admin_note ? `<div style="width:100%;padding:8px;border:1px solid var(--gold2)"><b>ملاحظة من الإدارة:</b> ${esc(x.admin_note)}</div>` : ''}</div>`;
   }).join('');
+}
+
+function orderDetail(o, rx, st) {
+  const L = { Confirmed: 'تم تأكيد الطلب', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'تم إلغاء الطلب', Returned: 'تم الاسترجاع' };
+  const hist = o.history || o.status_history || o.timeline || [];
+  const when = {}; (Array.isArray(hist) ? hist : []).forEach(h => { const k = h.status || h.st; const t = h.ts || h.at || h.created_at; if (k && t && !when[k]) when[k] = t; });
+  const fd = t => { try { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }) + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  const created = o.created_at || o.ts || o.date; if (created && !when.Confirmed) when.Confirmed = created;
+  let flow;
+  if (st === 'Cancelled') flow = ['Confirmed', 'Cancelled'];
+  else if (st === 'Returned') flow = ['Confirmed', 'Preparing', 'Shipped', 'Delivered', 'Returned'];
+  else flow = ST_STEPS;
+  const idx = flow.indexOf(st);
+  const row = (lab, on, cur, t) => `<div style="display:flex;gap:10px;align-items:flex-start;margin:0 0 10px"><span style="flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;border:2px solid var(--gold2);background:${on ? 'var(--gold2)' : 'transparent'};${cur ? 'box-shadow:0 0 0 3px rgba(232,207,143,.3)' : ''}"></span><div><div style="${on ? '' : 'opacity:.5'}">${lab}</div>${t ? `<div class="hint">${esc(fd(t))}</div>` : ''}</div></div>`;
+  let h = flow.map((k, i) => row(L[k], i <= idx || idx < 0, i === idx, when[k])).join('');
+  if (rx) {
+    const f = /^(approved|received|refunded)$/.test(rx.status);
+    h += `<div style="margin:6px 0 8px;color:var(--gold2);font-size:13px"><b>المرتجع</b></div>` + row('تم تقديم طلب المرتجع', true, false, rx.created_at) + row('بانتظار المراجعة', true, rx.status === 'pending', '')
+      + (rx.status === 'rejected' ? row('تم رفض المرتجع', true, true, rx.updated_at || '') : row('تم الاسترجاع', f, f, f ? (rx.updated_at || '') : ''));
+  }
+  const items = o.items || o.lines || []; let it = '';
+  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => `<div class="hint">${esc(x.name || x.name_ar || x.product || '')}${x.size_ml || x.ml ? ' · ' + esc(String(x.size_ml || x.ml)) + 'مل' : ''}${x.qty ? ' × ' + esc(String(x.qty)) : ''}</div>`).join('') + '</div>';
+  return `<div style="flex:0 0 100%;width:100%"><details style="width:100%;margin-top:4px"><summary style="cursor:pointer;color:var(--gold2);font-size:13px;display:block;text-align:right">تتبع الطلب والتفاصيل${o._kept ? ' (محفوظ على جهازك)' : ''}</summary><div style="padding:10px 4px 0">${it}${h}</div></details></div>`;
 }
