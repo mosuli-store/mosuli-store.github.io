@@ -87,5 +87,5 @@ async function cloudRpc(name, args) {
   } catch (e) { return { ok: false, network: true }; }
 }
 const _render1 = render;
-render = function () { _render1(); if (typeof couponRecheck === 'function') setTimeout(couponRecheck, 0); if (typeof lstInit === 'function') lstInit(); if (typeof aordInit === 'function') aordInit(); if (typeof retInit === 'function') retInit(); };
+render = function () { _render1(); if (typeof pwaShow === 'function') setTimeout(pwaShow, 0); if (typeof couponRecheck === 'function') setTimeout(couponRecheck, 0); if (typeof lstInit === 'function') lstInit(); if (typeof aordInit === 'function') aordInit(); if (typeof retInit === 'function') retInit(); };
 window.addEventListener('load', () => { cloudSync(); if (typeof authCheck === 'function') authCheck(); });

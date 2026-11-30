@@ -264,7 +264,7 @@ function footerHTML() {
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
     <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
     <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
-    <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a></div>
+    <div><h4>${t('contact')}</h4><a>WhatsApp</a><a>Instagram</a><a>TikTok</a><a id="pwaBtn" href="javascript:void(0)" onclick="pwaInstall()" style="display:none">${isAr() ? 'ثبّت المتجر على شاشتك' : 'Install the store app'}</a></div>
   </footer>
   ${DB.live ? '' : `<div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`}`;
 }

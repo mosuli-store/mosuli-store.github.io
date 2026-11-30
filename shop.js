@@ -860,8 +860,8 @@ function viewReturnForm(no) {
   return `<div class="wrap" style="max-width:560px;padding-top:26px"><div class="panel"><div class="ph"><b>طلب إرجاع للطلب #${esc(no)}</b><a href="#/orders" class="hint">رجوع</a></div><div class="pb">
     <div class="okbox" style="margin-bottom:12px">الشروط: خلال ١٤ يومًا من الاستلام، والمنتج مغلق ولم يُستخدم وفي عبوته الأصلية. بعد التحقق نرسل المبلغ عن طريق فودافون كاش أو إنستاباي. <a href="#/returns" style="color:var(--gold2)">سياسة الاسترجاع</a></div>
     <div id="r_items"><div class="hint">جاري تحميل منتجات الطلب...</div></div>
-    <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="اكتب السبب"></textarea></div>
-    <div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea id="r_det" rows="2" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
+    <div class="field"><label>سبب الاسترجاع <i>*</i></label><textarea id="r_reason" rows="3" placeholder="${isAr() ? 'اكتب السبب' : 'Write the reason'}"></textarea></div>
+    <div class="field"><label>تفاصيل إضافية (اختياري)</label><textarea id="r_det" rows="2" placeholder="${isAr() ? 'أي تفاصيل تحب تضيفها' : 'Any details you want to add'}"></textarea></div>
     <div class="field"><label>صور المنتج وهو مغلق <i>*</i></label><input id="r_photos" type="file" accept="image/*" multiple onchange="retPick(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><label for="r_photos" class="btn sm" id="r_pick" onclick="return retNative(event)" style="display:inline-block;cursor:pointer">📷 اختيار الصور</label> <span id="r_cnt" class="hint"></span><div id="r_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><div id="r_perr" class="err"></div><div class="hint">حتى ٣ صور واضحة للمنتج وهو مغلق.</div></div>
     <div style="font-size:11.5px;color:var(--mut);margin:12px 0 8px">طريقة الاسترداد <i style="color:var(--bad);font-style:normal">*</i></div>
     <div class="paym ${RF.method === 'vodafone_cash' ? 'on' : ''}" onclick="retMethod('vodafone_cash')"><div class="dot"></div><div><b>فودافون كاش</b></div></div>
@@ -1110,7 +1110,7 @@ function vipStripDraw() {
 
 function retDlTxt() {
   const d = UI._retDl; if (!d) return '';
-  const t = new Date(d); const x = isNaN(t) ? String(d) : t.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+  const t = new Date(d); const x = isNaN(t) ? String(d) : t.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
   return ' آخر موعد لتسليم المرتجع: ' + esc(x) + '.';
 }
 
@@ -1196,7 +1196,7 @@ function retPanel(rr, orders) {
   if (!l.length) { el.innerHTML = '<div class="empty">مفيش مرتجعات.</div>'; return; }
   el.innerHTML = l.map(x => {
     const st = x.status || '', fin = /^(approved|received|refunded)$/.test(st), lab = RET_AR[st] || st;
-    let d = ''; try { if (x.created_at) d = new Date(x.created_at).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { }
+    let d = ''; try { if (x.created_at) d = new Date(x.created_at).toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { }
     const m = RM_AR[x.refund_method] || '';
     return `<div class="line" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><div class="meta"><b>#${esc(x.order_no || '')}</b>${d ? `<div class="hint">${esc(d)}</div>` : ''}</div><span class="st ${fin ? 'returned' : 'ret' + String(st).toLowerCase()}">${esc(lab)}</span>
       ${x.reason ? `<div class="hint" style="width:100%">السبب: ${esc(x.reason)}</div>` : ''}${m ? `<div class="hint" style="width:100%">طريقة الاسترداد: ${esc(m)}</div>` : ''}${x.admin_note ? `<div style="width:100%;padding:8px;border:1px solid var(--gold2)"><b>ملاحظة من الإدارة:</b> ${esc(x.admin_note)}</div>` : ''}</div>`;
@@ -1207,7 +1207,7 @@ function orderDetail(o, rx, st) {
   const L = { New: 'تم استلام الطلب', Confirmed: 'تم تأكيد الطلب', Preparing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'تم إلغاء الطلب', Returned: 'تم الاسترجاع' };
   const hist = o.history || o.status_history || o.timeline || [];
   const when = {}; (Array.isArray(hist) ? hist : []).forEach(h => { const k = h.status || h.st; const t = h.ts || h.at || h.created_at; if (k && t && !when[k]) when[k] = t; });
-  const fd = t => { try { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }) + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  const fd = t => { try { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) + ' ' + d.toLocaleTimeString(isAr() ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   const created = o.created_at || o.ts || o.date; if (created && !when.New) when.New = created;
   let flow;
   if (st === 'Cancelled') flow = ['New', 'Cancelled'];
@@ -1222,14 +1222,14 @@ function orderDetail(o, rx, st) {
       + (rx.status === 'rejected' ? row('تم رفض المرتجع', true, true, rx.updated_at || '') : row('تم الاسترجاع', f, f, f ? (rx.updated_at || '') : ''));
     const m = RM_AR[rx.refund_method] || '';
     const rit = Array.isArray(rx.items) ? rx.items.filter(x => Number(x.qty) > 0) : [];
-    if (rit.length) h += '<div class="hint" style="margin-top:4px"><b>المنتجات المرتجعة:</b>' + rit.map(x => '<div>' + esc(x.name || prodName(x.product) || 'منتج') + ((x.size_ml || x.size) ? ' · ' + esc(arDigits(x.size_ml || x.size)) + ' مل' : '') + ' × ' + esc(arDigits(x.qty)) + '</div>').join('') + '</div>';
+    if (rit.length) h += '<div class="hint" style="margin-top:4px"><b>المنتجات المرتجعة:</b>' + rit.map(x => '<div>' + esc((isAr() ? x.name : (x.name_en || '')) || prodName(x.product) || x.name || 'منتج') + ((x.size_ml || x.size) ? ' · ' + esc(arDigits(x.size_ml || x.size)) + ' مل' : '') + ' × ' + esc(arDigits(x.qty)) + '</div>').join('') + '</div>';
     h += (rx.reason ? `<div class="hint">سبب الإرجاع: ${esc(rx.reason)}</div>` : '') + (m ? `<div class="hint">طريقة الاسترداد: ${esc(m)}</div>` : '') + (rx.admin_note ? `<div style="padding:8px;border:1px solid var(--gold2);margin-top:6px"><b>ملاحظة من الإدارة:</b> ${esc(rx.admin_note)}</div>` : '');
     if (rx.refund_amount != null && Number(rx.refund_amount) > 0) h += `<div class="hint">مبلغ الاسترداد: <b>${nf(Number(rx.refund_amount))} ${cur()}</b></div>`;
     if (rx.shipping_deducted != null) h += `<div class="hint">${Number(rx.shipping_deducted) === 20 ? 'تم خصم ٢٠ ج.م رسوم الشحن لأن الطلب كان بشحن مجاني.' : 'الشحن لا يُسترد.'}</div>`;
   });
   const items = o.items || o.lines || []; let it = '';
-  const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
-  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => { const nm = x.name || x.name_ar || pn(x.product) || 'منتج', ml = x.size_ml || x.size || x.ml, pr = x.price != null ? Number(x.price) : null; return `<div class="hint">${esc(nm)}${ml ? ' · ' + esc(arDigits(ml)) + ' مل' : ''}${x.qty ? ' × ' + esc(arDigits(x.qty)) : ''}${Number(x.returned_qty) ? ' (اتسترجع ' + esc(arDigits(x.returned_qty)) + ')' : ''}${pr ? ' · ' + nf(pr) + ' ' + cur() : ''}</div>`; }).join('') + (o.shipping != null ? `<div class="hint">الشحن: ${Number(o.shipping) ? nf(Number(o.shipping)) + ' ' + cur() : 'مجاني'}</div>` : '') + '</div>';
+  const pn = id => prodName(id);
+  if (Array.isArray(items) && items.length) it = '<div style="margin:6px 0 10px"><b style="font-size:13px">المنتجات</b>' + items.map(x => { const nm = (isAr() ? x.name : (x.name_en || '')) || prodName(x.product) || x.name || x.name_ar || 'منتج', ml = x.size_ml || x.size || x.ml, pr = x.price != null ? Number(x.price) : null; return `<div class="hint">${esc(nm)}${ml ? ' · ' + esc(arDigits(ml)) + ' مل' : ''}${x.qty ? ' × ' + esc(arDigits(x.qty)) : ''}${Number(x.returned_qty) ? ' (اتسترجع ' + esc(arDigits(x.returned_qty)) + ')' : ''}${pr ? ' · ' + nf(pr) + ' ' + cur() : ''}</div>`; }).join('') + (o.shipping != null ? `<div class="hint">الشحن: ${Number(o.shipping) ? nf(Number(o.shipping)) + ' ' + cur() : 'مجاني'}</div>` : '') + '</div>';
   return `<div style="flex:0 0 100%;width:100%"><details style="width:100%;margin-top:4px"><summary style="cursor:pointer;color:var(--gold2);font-size:13px;display:block;text-align:right">تتبع الطلب والتفاصيل${o._kept ? ' (محفوظ على جهازك)' : ''}</summary><div style="padding:10px 4px 0">${it}${h}</div></details></div>`;
 }
 
@@ -1251,17 +1251,17 @@ async function profSave() {
   const r = await cloudRpc('account_update_profile', { token: a.token, name, phone });
   if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); return go('#/login'); }
   if (r && r.ok) { const nu = Object.assign({}, u, { name: r.name || name, phone: r.phone || phone }); authSet(Object.assign({}, a, { user: nu })); return say('تم حفظ التعديلات.', true); }
-  say(r && AUTH_ERR[r.error] ? AUTH_ERR[r.error] : 'تعذّر حفظ التعديلات. جرّب مرة أخرى أو تواصل معنا عبر واتساب.');
+  say(r && r.error === 'PHONE_EXISTS' ? 'رقم الموبايل ده مستخدم في حساب تاني.' : (r && AUTH_ERR[r.error]) ? AUTH_ERR[r.error] : 'تعذّر حفظ التعديلات. جرّب مرة أخرى أو تواصل معنا عبر واتساب.');
 }
 
 /* ===== partial returns: per-item rows with quantity steppers ===== */
 const lineKey = x => String(x.product) + '|' + String(x.size_ml || x.size || '');
 function retSel() { return (RF.lines || []).map(l => ({ product: l.product, size: l.size, qty: (RF.sel || {})[l.key] || 0 })).filter(x => x.qty > 0); }
 function retLines(o) {
-  const pn = id => { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; };
+  const pn = id => prodName(id);
   return (o.items || []).map(x => {
     const qty = Number(x.qty) || 0, done = Number(x.returned_qty) || 0;
-    return { key: lineKey(x), product: x.product, size: x.size_ml || x.size, name: x.name || pn(x.product) || 'منتج', price: Number(x.price) || 0, qty, done, left: Math.max(0, qty - done) };
+    return { key: lineKey(x), product: x.product, size: x.size_ml || x.size, name: (isAr() ? x.name : (x.name_en || '')) || prodName(x.product) || x.name || 'منتج', price: Number(x.price) || 0, qty, done, left: Math.max(0, qty - done) };
   });
 }
 async function retInit() {
@@ -1295,7 +1295,7 @@ function retItemsPaint() {
 }
 function retStep(k, d) { const l = (RF.lines || []).find(x => x.key === k); if (!l) return; RF.sel = RF.sel || {}; RF.sel[k] = Math.max(0, Math.min(l.left, (RF.sel[k] || 0) + d)); retItemsPaint(); }
 function retAll() { RF.sel = {}; (RF.lines || []).forEach(l => { if (l.left) RF.sel[l.key] = l.left; }); retItemsPaint(); }
-function prodName(id) { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? p.ar : ''; }
+function prodName(id) { const p = (DB.products || []).find(q => String(q.cid) === String(id) || String(q.id) === String(id)); return p ? (isAr() ? p.ar : (p.en || p.ar)) : ''; }
 
 function freeBar(after) {
   const F = Number(DB.settings.freeShip) || 0; if (!F) return '';
@@ -1322,3 +1322,16 @@ function viewWishlist() {
     ${list.length ? `<div class="grid">${list.map(productCard).join('')}</div>` : `<div class="empty">${isAr() ? 'لسه ما حفظتش أي عطر. اضغط القلب ♡ على أي عطر عشان تحفظه هنا.' : 'No saved perfumes yet. Tap the heart on any perfume to save it here.'}<br><br><a class="btn" href="#/shop">${isAr() ? 'تصفح العطور' : 'Browse perfumes'}</a></div>`}
     <div style="height:40px"></div></div>`;
 }
+
+/* ===== install the store on the home screen (PWA) ===== */
+let _pwaEv = null;
+const pwaStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const pwaIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _pwaEv = e; pwaShow(); });
+window.addEventListener('appinstalled', () => { _pwaEv = null; pwaShow(); });
+function pwaShow() { const b = document.getElementById('pwaBtn'); if (!b) return; const ok = !window.MosuliAndroid && !pwaStandalone() && (_pwaEv || pwaIOS()); b.style.display = ok ? '' : 'none'; }
+async function pwaInstall() {
+  if (_pwaEv) { _pwaEv.prompt(); try { await _pwaEv.userChoice; } catch (e) { } _pwaEv = null; pwaShow(); return; }
+  if (pwaIOS()) toast(isAr() ? 'في سفاري: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».' : 'In Safari: tap the Share button, then "Add to Home Screen".');
+}
+if ('serviceWorker' in navigator && !window.MosuliAndroid && /^https:/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { }); });
