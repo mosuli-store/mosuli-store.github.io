@@ -443,7 +443,7 @@ function pageSounds() {
   const h = location.hash;
   if (h === _snHash) return; _snHash = h;
   if (/^#\/p\//.test(h)) chimeSound();
-  else if (/^#\/done\//.test(h) && UI._justOrdered) { UI._justOrdered = false; chaChingSound(); setTimeout(() => { try { if (window.MosuliAndroid && MosuliAndroid.playReceivedSound) MosuliAndroid.playReceivedSound(); } catch (e) { } }, 1500); }
+  else if (/^#\/done\//.test(h) && UI._justOrdered) { UI._justOrdered = false; chaChingSound(); setTimeout(() => { try { if (window.MosuliAndroid && MosuliAndroid.playReceivedSound) MosuliAndroid.playReceivedSound(); else if (!window.MosuliAndroid && webConfirmOn() && sndOn() && window.MosuliSnd) { MosuliSnd.kind('order_confirmed'); MosuliSnd.notify('موصلي', 'استلمنا طلبك!'); } } catch (e) { } }, 1500); }
 }
 
 let _mistRun = 0;
@@ -951,6 +951,7 @@ setInterval(() => { if (!document.hidden && window.MosuliAndroid && MosuliAndroi
 const TONES = ['الرنة الكلاسيكية', 'بخّة العطر (الأساسية)', 'بخّة ب', 'بخّة ج', 'صوت: عطرك وصلك'];
 function toneCur() { try { return Number(MosuliAndroid.getNotifTone()); } catch (e) { return 1; } }
 function toneHTML() {
+  if (!window.MosuliAndroid) return webToneHTML();
   if (!(window.MosuliAndroid && MosuliAndroid.getNotifTone && MosuliAndroid.setNotifTone)) return '';
   const c = toneCur();
   let cf = true; try { if (MosuliAndroid.getConfirmNotif) cf = !!MosuliAndroid.getConfirmNotif(); } catch (e) { }
@@ -1087,3 +1088,30 @@ function srchLive(v) {
 }
 function srchAllGo() { const i = document.getElementById('srchin'); UI.q = i ? i.value : ''; srchClose(); }
 function srchAll() { srchAllGo(); go('#/shop'); }
+
+/* ===== Browser parity (no MosuliAndroid): tones, confirm voice, order-status alerts ===== */
+const webConfirmOn = () => { try { return localStorage.getItem('mosuli_confirm_web') !== '0'; } catch (e) { return true; } };
+function webToneCur() { try { const v = localStorage.getItem('mos_tone'); if (v === null) return 1; const t = Number(v); return t >= 0 && t < TONES.length ? t : 1; } catch (e) { return 1; } }
+function webToneHTML() {
+  if (!window.MosuliSnd) return '';
+  const c = webToneCur();
+  return `<div id="tonebox" style="margin-top:14px"><b style="display:block;margin-bottom:8px">🔔 نغمة الإشعارات</b>${TONES.map((n, i) => `<button type="button" class="btn sm ${i === c ? '' : 'ghost'}" style="margin:0 0 6px 6px" onclick="webTonePick(${i})">${i === c ? '✓ ' : ''}${n}</button>`).join('')}
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:13px"><input type="checkbox" ${webConfirmOn() ? 'checked' : ''} onchange="try{localStorage.setItem('mosuli_confirm_web',this.checked?'1':'0')}catch(e){}"> صوت وإشعار تأكيد استلام الطلب</label>
+  <div class="hint" style="margin-top:6px">تنبيهات حالة الطلب تظهر وصفحة المتجر مفتوحة في المتصفح.</div></div>`;
+}
+function webTonePick(i) {
+  try { localStorage.setItem('mos_tone', String(i)); if (window.MosuliSnd) MosuliSnd.play(['chime', 'spray_a', 'spray_b', 'spray_c', 'voice_a'][i]); } catch (e) { }
+  const b = document.getElementById('tonebox'); if (b) b.outerHTML = toneHTML();
+}
+const ST_NOTE = { Confirmed: 'تم تأكيد طلبك', Preparing: 'طلبك قيد التجهيز', Shipped: 'تم شحن طلبك', Delivered: 'تم تسليم طلبك، عطرك وصلك!', Cancelled: 'تم إلغاء الطلب', Returned: 'تم تسجيل الطلب كمرتجع' };
+async function webOrderWatch() {
+  if (window.MosuliAndroid || document.hidden || !window.cloudRpc || !DB.live) return;
+  const a = authUser(); if (!a) return;
+  const r = await authApi.orders(a.token); const l = r && (r.orders || r.items || (Array.isArray(r) ? r : null)); if (!l) return;
+  let old = null; try { old = JSON.parse(localStorage.getItem('mosuli_ost') || 'null'); } catch (e) { }
+  const cur = {}; l.forEach(o => { cur[String(o.order_no || o.no)] = o.status; });
+  try { localStorage.setItem('mosuli_ost', JSON.stringify(cur)); } catch (e) { }
+  if (!old || !window.MosuliSnd) return;
+  Object.keys(cur).forEach(k => { if (old[k] && old[k] !== cur[k] && sndOn()) { MosuliSnd.kind(cur[k] === 'Delivered' ? 'delivered' : 'other'); MosuliSnd.notify('موصلي', '#' + k + ': ' + (ST_NOTE[cur[k]] || stLabel(cur[k]))); } });
+}
+setInterval(webOrderWatch, 120000); setTimeout(webOrderWatch, 8000);
