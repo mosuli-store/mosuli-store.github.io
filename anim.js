@@ -63,10 +63,10 @@
     document.body.appendChild(f);
     if (!f.animate) { f.remove(); return bump(); }
     /* smooth arc: quadratic curve whose control point sits above the line */
-    const cx = (sx + ex) / 2, cy = Math.min(sy, ey) - 110, N = 16, kf = [];
-    for (let n = 0; n <= N; n++) { const t = n / N, u = 1 - t; const x = u * u * sx + 2 * u * t * cx + t * t * ex, y = u * u * sy + 2 * u * t * cy + t * t * ey; kf.push({ transform: 'translate(' + (x - sx) + 'px,' + (y - sy) + 'px) scale(' + (1 - 0.8 * t) + ') rotate(' + (t * 18) + 'deg)', opacity: t > .9 ? 1 - (t - .9) * 6 : 1 }); }
-    const an = f.animate(kf, { duration: 750, easing: 'cubic-bezier(.4,.1,.5,1)' });
-    const done = () => { f.remove(); bump(); }; an.onfinish = done; an.oncancel = done; setTimeout(() => { if (f.parentNode) done(); }, 1400);
+    const cx = (sx + ex) / 2, cy = Math.min(sy, ey) - 90, N = 20, kf = [];
+    for (let n = 0; n <= N; n++) { const t = n / N, u = 1 - t; const x = u * u * sx + 2 * u * t * cx + t * t * ex, y = u * u * sy + 2 * u * t * cy + t * t * ey; kf.push({ transform: 'translate(' + (x - sx) + 'px,' + (y - sy) + 'px) scale(' + (1 - 0.8 * t) + ') rotate(' + (t * 10) + 'deg)', opacity: t > .78 ? 1 - (t - .78) * 3.4 : 1 }); }
+    const an = f.animate(kf, { duration: 1300, easing: 'cubic-bezier(.6,0,.3,1)' });
+    const done = () => { f.remove(); bump(); }; an.onfinish = done; an.oncancel = done; setTimeout(() => { if (f.parentNode) done(); }, 2200);
   }
   function wrap() {
     if (typeof addToCart === 'function' && !addToCart.__a) {
