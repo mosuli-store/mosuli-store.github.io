@@ -642,7 +642,7 @@ function viewAccount() {
   const u = a.user || {};
   return `<div class="wrap" style="max-width:820px;padding-top:26px">
     <div class="panel"><div class="ph"><b>حسابي</b><button class="btn sm ghost" onclick="doLogout()">تسجيل خروج</button></div>
-    <div class="pb"><div class="li"><span>الاسم</span><span>${esc(u.name || '')}</span></div><div class="li"><span>الإيميل</span><span dir="ltr">${esc(u.email || '')}</span></div><div class="li"><span>الموبايل</span><span dir="ltr">${esc(u.phone || '')}</span></div>
+    <div class="pb"><div class="field"><label>الاسم</label><input id="pf_name" value="${esc(u.name || '')}" autocomplete="off"></div><div class="field"><label>الموبايل</label><input id="pf_phone" dir="ltr" inputmode="numeric" value="${esc(u.phone || '')}" autocomplete="off"></div><div class="li"><span>الإيميل (للدخول، مينفعش يتغيّر)</span><span dir="ltr">${esc(u.email || '')}</span></div><div id="pf_msg" class="hint" style="margin:8px 0"></div><button class="btn sm" onclick="profSave()">حفظ التعديلات</button>
     <div style="margin-top:14px"><a class="btn sm" href="#/track">تتبع طلب برقمه</a></div>${bioAcctHTML()}${vipBoxHTML()}${toneHTML()}</div></div>
 </div>`;
 }
@@ -1192,4 +1192,19 @@ function goOrders() {
   if (typeof authUser === 'function' && authUser()) go('#/orders');
   else if (DB.live) { UI._next = '#/orders'; go('#/login'); }
   else go('#/track');
+}
+
+async function profSave() {
+  const a = authUser(); if (!a) return go('#/login');
+  const name = gv('pf_name'), phone = gv('pf_phone'), m = document.getElementById('pf_msg');
+  const say = (t, ok) => { if (m) { m.textContent = t; m.style.color = ok ? '#7fd49a' : '#ff9b8f'; } };
+  if (name.length < 2) return say(AUTH_ERR.BAD_NAME);
+  if (!/^01[0-9]{9}$/.test(phone)) return say(AUTH_ERR.BAD_PHONE);
+  const u = a.user || {};
+  if (name === (u.name || '') && phone === (u.phone || '')) return say('مفيش تعديلات للحفظ.');
+  say('جاري الحفظ...', true);
+  const r = await cloudRpc('account_update_profile', { token: a.token, name, phone });
+  if (r && r.error === 'NOT_LOGGED_IN') { authSet(null); return go('#/login'); }
+  if (r && r.ok) { const nu = Object.assign({}, u, { name: r.name || name, phone: r.phone || phone }); authSet(Object.assign({}, a, { user: nu })); return say('تم حفظ التعديلات.', true); }
+  say(r && AUTH_ERR[r.error] ? AUTH_ERR[r.error] : 'تعذّر حفظ التعديلات. جرّب مرة أخرى أو تواصل معنا عبر واتساب.');
 }
