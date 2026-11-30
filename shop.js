@@ -796,7 +796,7 @@ const RET_ERR = {
   NOT_LOGGED_IN: 'انتهت جلسة الدخول. سجّل دخول وجرّب مرة أخرى.', REASON_REQUIRED: 'اكتب سبب الاسترجاع.', ORDER_NOT_FOUND: 'الطلب غير موجود في حسابك.',
   NOT_DELIVERED: 'الاسترجاع متاح للطلبات المسلّمة فقط.', ALREADY_REQUESTED: 'تم تقديم طلب استرجاع لهذا الطلب قبل كده.', TOO_MANY_PHOTOS: 'الحد الأقصى ٣ صور.',
   BAD_IMAGE: 'إحدى الصور غير صالحة. جرّب صورة JPG أو PNG أخرى.', RETURN_WINDOW_EXPIRED: 'انتهت مدة الاسترجاع (١٤ يومًا من الاستلام).',
-  NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج.'
+  NO_PHOTO: 'ارفع صورة واحدة على الأقل للمنتج.', PHOTO_REQUIRED: 'ارفع صورة واحدة على الأقل للمنتج (حتى ٣ صور).'
 };
 const RF = { photos: [], method: 'vodafone', busy: false };
 function viewReturnForm(no) {
