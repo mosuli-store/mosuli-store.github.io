@@ -50,8 +50,6 @@ function seed() {
         variants: [{ ml: 50, price: 250, stock: 5 }, { ml: 100, price: 450, stock: 1 }] }
     ],
     coupons: [
-      { code: 'MOSULI10', type: 'percent', value: 10, min: 0, active: true },
-      { code: 'WELCOME50', type: 'fixed', value: 50, min: 800, active: true }
     ],
     shipping: GOVS.map(([g, f]) => ({ gov: g, fee: f, active: true })),
     team: [
@@ -291,12 +289,14 @@ const cartSubtotal = () => DB.cart.items.reduce((s, i) => {
 }, 0);
 function cartDiscount(sub) {
   const c = DB.cart.coupon; if (!c) return 0;
+  if (DB.live) return (DB.cart.cdisc && DB.cart.csig === cartSig()) ? Number(DB.cart.cdisc) : 0;
   const cp = DB.coupons.find(x => x.code === c && x.active); if (!cp) return 0;
   if (sub < cp.min) return 0;
   return cp.type === 'percent' ? Math.round(sub * cp.value / 100) : cp.value;
 }
 function shipFeeFor(gov, subAfterDiscount) {
   if (subAfterDiscount >= DB.settings.freeShip) return 0;
+  if (DB.live && DB.cart.coupon && DB.cart.cdisc && DB.cart.csig === cartSig()) return 0; /* coupon gives free shipping */
   const row = DB.shipping.find(s => s.gov === gov && s.active !== false);
   return row ? row.fee : 20;
 }

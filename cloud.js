@@ -5,6 +5,7 @@ const CLOUD = {
   view: 'store_products', settingsView: 'store_settings', orderRpc: 'place_store_order'
 };
 const CLOUD_ERR = {
+  COUPON_INVALID: 'كود الخصم غير صحيح أو غير متاح. شيله من السلة وجرّب مرة أخرى.', COUPON_EXPIRED: 'كود الخصم منتهي. شيله من السلة وجرّب مرة أخرى.', COUPON_USED: 'استخدمت كود الخصم ده قبل كده على حسابك. شيله من السلة وكمّل.', MIN_NOT_REACHED: 'قيمة المنتجات أقل من الحد الأدنى لكود الخصم. شيل الكود أو أضف منتجات.',
   BAD_NAME: 'الاسم غير صحيح، اكتب اسمك بالكامل.',
   BAD_PHONE: 'رقم الموبايل غير صحيح. اكتب رقمًا مصريًا من 11 رقمًا يبدأ بـ 01.',
   BAD_ITEMS: 'السلة فيها منتج غير صالح. حدّث الصفحة وجرّب مرة أخرى.',
@@ -49,7 +50,7 @@ async function cloudSync() {
   try {
     let rows; try { rows = await cloudGet(CLOUD.view + '?select=' + COLS); } catch (e) { rows = await cloudGet(CLOUD.view + '?select=*'); rows.forEach(r => delete r.image_url); }
     if (Array.isArray(rows) && rows.length) {
-      DB.products = cloudMapProducts(rows); DB.live = true; DB.settings.demo = false; DB.cart.coupon = null;
+      DB.products = cloudMapProducts(rows); DB.live = true; DB.settings.demo = false; if (!DB.cart.cdisc) DB.cart.coupon = null;
       DB.cart.items = DB.cart.items.filter(i => DB.products.some(p => p.id === i.pid && p.variants.some(v => v.ml === i.ml)));
     } else { DB.live = false; }
     if (DB.live) try { const m = await (await fetch('/img/manifest.json', { cache: 'no-cache' })).json(); DB.products.forEach(p => { if (m[p.id]) IMG[p.cid] = '/' + m[p.id]; }); } catch (e) { }
@@ -70,7 +71,7 @@ async function cloudSendOrder(o) {
       body: JSON.stringify({
         token: au.token, customer_name: o.customer.name, address: o.customer.address,
         city: o.customer.city || o.customer.gov, notes: o.customer.notes || '', payment_method: o.pay || 'cod',
-        governorate: o.customer.gov, store_order_no: String(o.no),
+        governorate: o.customer.gov, store_order_no: String(o.no), coupon_code: o.coupon || null,
         items: o.items.map(i => ({ product_id: (DB.products.find(p => p.id === i.pid) || {}).cid || i.pid, size_ml: i.ml, qty: i.qty }))
       })
     });
@@ -86,5 +87,5 @@ async function cloudRpc(name, args) {
   } catch (e) { return { ok: false, network: true }; }
 }
 const _render1 = render;
-render = function () { _render1(); if (typeof lstInit === 'function') lstInit(); if (typeof aordInit === 'function') aordInit(); if (typeof retInit === 'function') retInit(); };
+render = function () { _render1(); if (typeof couponRecheck === 'function') setTimeout(couponRecheck, 0); if (typeof lstInit === 'function') lstInit(); if (typeof aordInit === 'function') aordInit(); if (typeof retInit === 'function') retInit(); };
 window.addEventListener('load', () => { cloudSync(); if (typeof authCheck === 'function') authCheck(); });

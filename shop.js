@@ -179,19 +179,44 @@ function viewCart() {
         ${items.length ? offerBox() + policyBox() : ''}
         ${items.length ? freeBar(after) : ''}
         <div class="field" style="margin-top:12px"><label>${t('coupon')}</label>
-          <div class="row2"><input id="cpn" placeholder="MOSULI10" value="${esc(DB.cart.coupon || '')}"><button class="btn ghost sm" onclick="applyCoupon()">${t('apply')}</button></div>
+          <div class="row2"><input id="cpn" placeholder="${isAr() ? 'اكتب كود الخصم' : 'Enter coupon code'}" dir="ltr" autocapitalize="characters" value="${esc(DB.cart.coupon || '')}"><button class="btn ghost sm" onclick="applyCoupon()">${t('apply')}</button>${DB.cart.coupon ? `<button class="btn ghost sm" onclick="removeCoupon()">${isAr() ? 'إزالة' : 'Remove'}</button>` : ''}</div><div id="cpmsg" class="hint" style="margin-top:6px"></div>
         </div>
         <button class="btn wide" style="margin-top:10px" ${items.length ? '' : 'disabled'} onclick="go('#/checkout')">${t('checkout')}</button>
       </div>
     </div>
   </div>`;
 }
-function applyCoupon() {
-  if (DB.live) { toast('الكوبونات غير متاحة حاليًا'); return; }
+function cartSig() { return (DB.cart.items || []).map(i => i.pid + ':' + i.ml + ':' + i.qty).join(','); }
+function cpItems() { return DB.cart.items.map(i => ({ product_id: (DB.products.find(p => p.id === i.pid) || {}).cid || i.pid, size_ml: i.ml, qty: i.qty })); }
+const CP_ERR = { COUPON_INVALID: 'كود الخصم غير صحيح أو غير متاح.', COUPON_EXPIRED: 'كود الخصم منتهي.', COUPON_USED: 'استخدمت الكود ده قبل كده على حسابك.', NOT_AVAILABLE: 'كود الخصم غير متاح حاليًا.', BAD_ITEMS: 'السلة فيها منتج غير صالح. حدّث الصفحة وجرّب مرة أخرى.', NOT_LOGGED_IN: 'سجّل دخول عشان تستخدم كود الخصم.' };
+function cpMsg(m, ok) { const e = document.getElementById('cpmsg'); if (e) { e.textContent = m; e.style.color = ok ? 'var(--ok)' : '#ff9b8f'; } }
+async function applyCoupon() {
   const code = ($('#cpn').value || '').trim().toUpperCase();
-  const cp = DB.coupons.find(c => c.code === code && c.active);
-  if (!cp || cartSubtotal() < cp.min) { toast(t('couponBad')); return; }
-  DB.cart.coupon = code; save(); render(); toast(t('couponOk'));
+  if (!code) { cpMsg('اكتب كود الخصم أولًا.'); return; }
+  if (!DB.live) {
+    const cp = DB.coupons.find(c => c.code === code && c.active);
+    if (!cp || cartSubtotal() < cp.min) { toast(t('couponBad')); return; }
+    DB.cart.coupon = code; save(); render(); toast(t('couponOk')); return;
+  }
+  const r = await couponCheck(code);
+  if (r.ok) { render(); cpMsg('تم تطبيق الكود ' + code + '. الخصم: ' + nf(Number(r.discount)) + ' ' + cur(), true); return; }
+  cpMsg(r.msg);
+}
+async function couponCheck(code) {
+  const au = authUser();
+  const res = await cloudRpc('store_validate_coupon', { token: au ? au.token : null, coupon_code: code, items: cpItems() });
+  if (res && res.ok) { DB.cart.coupon = res.code || code; DB.cart.cdisc = Number(res.discount) || 0; DB.cart.csig = cartSig(); DB.cart.cpct = res.percent; save(); return { ok: true, discount: DB.cart.cdisc }; }
+  DB.cart.coupon = null; DB.cart.cdisc = 0; save();
+  if (res && res.error === 'MIN_NOT_REACHED') { const mn = Number(res.min) || 0, sb = Number(res.subtotal) || cartSubtotal(); return { ok: false, msg: 'الكود ده يشتغل لو قيمة المنتجات ' + nf(mn) + ' ج.م أو أكثر. أضف منتجات بقيمة ' + nf(Math.max(0, mn - sb)) + ' ج.م عشان تستخدمه.' }; }
+  if (res && res.network) return { ok: false, msg: 'تعذّر الاتصال. جرّب مرة أخرى.' };
+  return { ok: false, msg: CP_ERR[res && res.error] || 'تعذّر التحقق من الكود. جرّب مرة أخرى.' };
+}
+function removeCoupon() { DB.cart.coupon = null; DB.cart.cdisc = 0; save(); render(); }
+/* keep the discount in step with the cart: re-check on the server when the cart changed */
+async function couponRecheck() {
+  if (!DB.live || !DB.cart.coupon || DB.cart.csig === cartSig() || UI._cpBusy) return;
+  UI._cpBusy = true; const code = DB.cart.coupon; const r = await couponCheck(code); UI._cpBusy = false;
+  render(); if (!r.ok) cpMsg('تم إلغاء كود الخصم: ' + r.msg);
 }
 
 function viewCheckout() {
@@ -267,14 +292,13 @@ async function placeOrder() {
     const p = DB.products.find(x => x.id === i.pid); const v = p && p.variants.find(x => x.ml === i.ml);
     if (!v || v.stock < i.qty) { if (box) box.textContent = isAr() ? 'الكمية غير متاحة: ' + (p ? pname(p) : '') : 'Not enough stock'; return; }
   }
-  if (DB.live) c.coupon = null;
   const sub = cartSubtotal(); const disc = cartDiscount(sub); const after = sub - disc;
   const ship = shipFeeFor(c.gov, after);
   const order = {
     id: 'o' + uid(), no: '', ts: Date.now(),
     customer: { name: c.name.trim(), phone: c.phone.trim(), gov: c.gov, city: c.city || '', address: c.addr.trim(), notes: c.notes || '' },
     items: c.items.map(i => { const p = DB.products.find(x => x.id === i.pid); const v = p.variants.find(x => x.ml === i.ml); return { pid: i.pid, ml: i.ml, qty: i.qty, price: v.price, name: p.ar }; }),
-    subtotal: sub, discount: disc, ship, total: after + ship, pay: c.pay || 'cod', status: 'new',
+    subtotal: sub, discount: disc, coupon: c.coupon || null, ship, total: after + ship, pay: c.pay || 'cod', status: 'new',
     history: [{ status: 'new', ts: Date.now() }]
   };
   if (DB.live && typeof cloudSendOrder === 'function') {
@@ -291,7 +315,7 @@ async function placeOrder() {
       return;
     }
     if (res.order_no) order.no = String(res.order_no);
-    if (res.total != null) { order.total = Number(res.total); order.subtotal = Number(res.subtotal); order.ship = Number(res.shipping); order.discount = 0; }
+    if (res.total != null) { order.total = Number(res.total); order.subtotal = Number(res.subtotal); order.ship = Number(res.shipping); order.discount = Number(res.discount) || 0; order.coupon = res.coupon || order.coupon; }
     order.synced = true;
   } else {
     DB.counter += 1; order.no = String(DB.counter);
@@ -1251,7 +1275,7 @@ async function retInit() {
     const o = list.find(x => String(x.order_no || x.no) === String(no));
     RF.prior = ((rr && (rr.returns || (Array.isArray(rr) ? rr : []))) || []).some(x => String(x.order_no) === String(no) && x.status !== 'rejected');
     if (!o || !Array.isArray(o.items) || !o.items.length) { RF.lines = []; box.innerHTML = '<div class="hint">هيتم إرجاع الطلب كاملًا.</div>'; return; }
-    RF.lines = retLines(o); RF.free = Number(o.shipping) === 0; RF.first = !RF.prior;
+    RF.lines = retLines(o); RF.free = false; { const sum = (o.items || []).reduce((t, x) => t + (Number(x.price) || 0) * (Number(x.qty) || 0), 0), dc = Number(o.coupon_discount != null ? o.coupon_discount : (o.coupon_code || o.coupon ? o.discount : 0)) || 0; RF.pct = sum > 0 && dc > 0 ? Math.min(1, dc / sum) : 0; RF.free = Number(o.shipping) === 0 && sum >= 1000; } RF.first = !RF.prior;
   }
   retItemsPaint();
 }
@@ -1265,9 +1289,9 @@ function retItemsPaint() {
   }).join('');
   const sel = retSel(), cnt = sel.reduce((t, x) => t + x.qty, 0);
   const ded = (RF.free && RF.first && cnt > 0) ? 20 : 0;
-  const est = Math.max(0, RF.lines.reduce((t, l) => t + l.price * (((RF.sel || {})[l.key]) || 0), 0) - ded);
+  const est = Math.max(0, Math.round(RF.lines.reduce((t, l) => t + l.price * (((RF.sel || {})[l.key]) || 0), 0) * (1 - (RF.pct || 0))) - ded);
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>اختر المنتجات اللي عايز ترجعها</b><button type="button" class="btn sm ghost" onclick="retAll()">إرجاع الكل</button></div>${rows}
-    <div class="okbox" style="margin-top:10px">${cnt ? `هترجع ${esc(arDigits(cnt))} من الزجاجات · تقدير الاسترداد: <b>${nf(est)} ${cur()}</b><div class="hint">${ded ? 'تم خصم ٢٠ ج.م رسوم الشحن لأن الطلب كان بشحن مجاني.' : 'الشحن لا يُسترد.'} المبلغ النهائي بيتأكد بعد مراجعة المنتج.</div>` : 'لسه ما اخترتش أي منتج.'}</div>`;
+    <div class="okbox" style="margin-top:10px">${cnt ? `هترجع ${esc(arDigits(cnt))} من الزجاجات · تقدير الاسترداد: <b>${nf(est)} ${cur()}</b><div class="hint">${RF.pct ? 'تم احتساب خصم الكوبون على المنتجات المرتجعة. ' : ''}${ded ? 'تم خصم ٢٠ ج.م رسوم الشحن لأن الطلب كان بشحن مجاني.' : 'الشحن لا يُسترد.'} المبلغ النهائي بيتأكد بعد مراجعة المنتج.</div>` : 'لسه ما اخترتش أي منتج.'}</div>`;
 }
 function retStep(k, d) { const l = (RF.lines || []).find(x => x.key === k); if (!l) return; RF.sel = RF.sel || {}; RF.sel[k] = Math.max(0, Math.min(l.left, (RF.sel[k] || 0) + d)); retItemsPaint(); }
 function retAll() { RF.sel = {}; (RF.lines || []).forEach(l => { if (l.left) RF.sel[l.key] = l.left; }); retItemsPaint(); }
@@ -1275,6 +1299,7 @@ function prodName(id) { const p = (DB.products || []).find(q => String(q.cid) ==
 
 function freeBar(after) {
   const F = Number(DB.settings.freeShip) || 0; if (!F) return '';
+  if (DB.live && DB.cart.coupon && DB.cart.cdisc && DB.cart.csig === cartSig()) return `<div class="fbar"><div class="ft">${isAr() ? 'الشحن مجاني بكود الخصم' : 'Free shipping with your coupon'}</div><div class="fb"><i style="width:100%"></i></div></div>`;
   const left = Math.max(0, F - after), pct = Math.min(100, Math.round(after / F * 100));
   const txt = left > 0 ? (isAr() ? 'باقي <b>' + nf(left) + ' ' + cur() + '</b> ويبقى الشحن مجاني' : '<b>' + nf(left) + ' ' + cur() + '</b> left for free shipping') : (isAr() ? 'الشحن مجاني على طلبك' : 'Your order has free shipping');
   return `<div class="fbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="ft">${txt}</div><div class="fb"><i style="width:${pct}%"></i></div></div>`;
