@@ -234,6 +234,7 @@ function storeShell(parts) {
   else if (view === 'return') body = viewReturnForm(parts[1]);
   else if (view === 'returns') body = viewReturns();
   else if (view === 'contact') body = viewContact();
+  else if (view === 'shipping') body = viewShipping();
   else if (view === 'admin') body = adminShell([]);
   else body = '<div class="empty">الصفحة غير موجودة · <a href="#/">الرئيسية</a></div>';
   return headerHTML() + body + footerHTML();
@@ -264,7 +265,7 @@ function footerHTML() {
       <p style="margin-top:10px">${isAr() ? 'زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعتيق بعناية، تركيز عالٍ، وتوصيل لكل مصر.' : 'Luxury perfume oils inspired by Abbasid-era Arabian perfumery. Carefully aged, shipped across Egypt.'}</p>
       <div class="pay"><span>${t('payCod')}</span><span>${isAr() ? 'فودافون كاش' : 'Vodafone Cash'}</span><span>InstaPay</span><span>${t('payBank')}</span></div></div>
     <div><h4>${t('shop')}</h4><a href="#/shop">${t('allProducts')}</a><a href="#/shop?g=men">${t('men')}</a><a href="#/shop?g=women">${t('women')}</a><a href="#/shop?g=unisex">${t('unisex')}</a></div>
-    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a>${isAr() ? 'سياسة الخصوصية' : 'Privacy'}</a></div>
+    <div><h4>${isAr() ? 'المساعدة' : 'Help'}</h4><a href="#/track">${t('trackTitle')}</a><a href="#/returns">${isAr() ? 'سياسة الاسترجاع' : 'Returns & tester policy'}</a><a href="#/shipping">${isAr() ? 'الشحن والدفع' : 'Shipping & payment'}</a></div>
     <div><h4>${t('contact')}</h4><a href="#/contact">${isAr() ? 'تواصل معنا' : 'Contact us'}</a><a href="mailto:msuli.st0re@gmail.com" dir="ltr" style="unicode-bidi:plaintext">msuli.st0re@gmail.com</a><a>WhatsApp</a><a>Instagram</a><a>TikTok</a><a id="pwaBtn" href="javascript:void(0)" onclick="pwaInstall()" style="display:none">${isAr() ? 'ثبّت المتجر على شاشتك' : 'Install the store app'}</a></div>
   </footer>
   ${DB.live ? '' : `<div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`}`;
@@ -453,4 +454,28 @@ function viewContact() {
     <div><b>${ar ? 'واتساب' : 'WhatsApp'}</b><div style="margin-top:8px"><a class="btn" href="https://wa.me/${DB.settings.wa}" target="_blank" rel="noopener">${ar ? 'تواصل معنا عبر واتساب' : 'Contact us on WhatsApp'}</a></div></div>
     <div><b>${ar ? 'الإيميل' : 'Email'}</b><div style="margin-top:8px"><a href="mailto:msuli.st0re@gmail.com" dir="ltr" style="color:var(--gold2);font-size:16px;display:inline-block;padding:8px 0">msuli.st0re@gmail.com</a></div></div>
   </div></div></div>`;
+}
+
+function viewShipping() {
+  const ar = isAr(), F = nf(DB.settings.freeShip), W = DB.settings.wa;
+  const rows = ar ? [
+    ['الدفع', 'الدفع عند الاستلام متاح لكل الطلبات.'],
+    ['مدة التوصيل', 'من ٢ إلى ٤ أيام عمل لكل محافظات مصر.'],
+    ['رسوم الشحن', 'الشحن ٢٠ جنيه، ومجاني للطلبات بقيمة ' + F + ' جنيه أو أكثر.'],
+    ['تتبع الطلب', 'تقدر تتابع طلبك من صفحة «الطلبات» بعد تسجيل الدخول، أو من «تتبع طلبك» برقم الطلب.'],
+    ['التستر المجاني', 'مع كل زجاجة حجم ٥٠ أو ١٠٠ مل تصلك عبوة تستر مجانية حجمها حوالي ٣ مل.'],
+    ['الاسترجاع', 'التفاصيل كاملة في صفحة سياسة الاسترجاع.'],
+    ['أي استفسار آخر', 'تواصل معنا عبر واتساب.']
+  ] : [
+    ['Payment', 'Cash on delivery is available for all orders.'],
+    ['Delivery time', '2 to 4 working days across all Egyptian governorates.'],
+    ['Shipping fee', 'Shipping is 20 EGP, free on orders of ' + F + ' EGP or more.'],
+    ['Order tracking', 'Track your order from the Orders page after you log in, or with "Track an order" using the order number.'],
+    ['Free tester', 'Every 50 or 100 ml bottle comes with a free tester of about 3 ml.'],
+    ['Returns', 'Full details are on the return policy page.'],
+    ['Any other question', 'Contact us on WhatsApp.']
+  ];
+  return `<div class="wrap rp" style="padding:30px 18px;max-width:820px"><h1>${ar ? 'الشحن والدفع' : 'Shipping & payment'}</h1>
+  ${rows.map(r => '<h2>' + r[0] + '</h2><p>' + r[1] + '</p>').join('')}
+  <p><a class="btn" href="https://wa.me/${W}" target="_blank" rel="noopener">${ar ? 'تواصل معنا عبر واتساب' : 'Contact us on WhatsApp'}</a> <a class="btn ghost" href="#/returns">${ar ? 'سياسة الاسترجاع' : 'Return policy'}</a></p></div>`;
 }
