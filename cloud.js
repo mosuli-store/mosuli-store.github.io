@@ -28,7 +28,8 @@ const COLS = 'id,slug,name_ar,name_en,description_ar,price,size_ml,category,cate
 const splitNotes = s => String(s || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
 function cloudMapProducts(rows) {
   const by = {};
-  rows = rows.filter(r => [50, 100].includes(Number(r.size_ml || 50)));
+  const SZ = (window.CATCFG && CATCFG.sizes) || [50, 100];
+  rows = rows.filter(r => SZ.includes(Number(r.size_ml || 50)));
   rows.forEach((r, i) => {
     const k = r.slug || r.id;
     const p = by[k] || (by[k] = {

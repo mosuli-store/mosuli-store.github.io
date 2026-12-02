@@ -5,7 +5,7 @@ const inSection = (p, g) => g === 'unisex' ? p.gender === 'unisex' : (p.gender =
 
 function viewHome() {
   const s = DB.settings;
-  const best = DB.products.filter(p => p.active);
+  const best = DB.products.filter(p => p.active && !p.hid);
   return `
   <div class="hero pat">
     <div>
@@ -47,8 +47,8 @@ function homeSections(all) {
 
 const PAGE = 24;
 function famTokens(p) { const a = String(p.famAr || '').split('•').map(x => x.trim()).filter(Boolean), e = String(p.famEn || '').split('•').map(x => x.trim()); return a.map((x, i) => ({ ar: x, en: e[i] || x })); }
-function famList() { const m = {}; DB.products.filter(p => p.active).forEach(p => famTokens(p).forEach(t => { m[t.ar] = m[t.ar] || { ar: t.ar, en: t.en, n: 0 }; m[t.ar].n++; })); return Object.values(m).sort((a, b) => b.n - a.n || a.ar.localeCompare(b.ar, 'ar')); }
-function priceList() { return [...new Set(DB.products.filter(p => p.active).flatMap(p => p.variants.map(v => Number(v.price))))].sort((a, b) => a - b); }
+function famList() { const m = {}; DB.products.filter(p => p.active && !p.hid).forEach(p => famTokens(p).forEach(t => { m[t.ar] = m[t.ar] || { ar: t.ar, en: t.en, n: 0 }; m[t.ar].n++; })); return Object.values(m).sort((a, b) => b.n - a.n || a.ar.localeCompare(b.ar, 'ar')); }
+function priceList() { return [...new Set(DB.products.filter(p => p.active && !p.hid).flatMap(p => p.variants.map(v => Number(v.price))))].sort((a, b) => a - b); }
 function onFam(v) { UI.fam = v; UI.limit = PAGE; shopRefresh(); }
 function onMaxp(v) { UI.maxp = Number(v) || 0; UI.limit = PAGE; shopRefresh(); }
 function shopRefresh() { const el = $('#plist'); if (el) { el.innerHTML = shopListHTML(); lazyImages(); } const c = $('#fcount'); if (c) c.textContent = shopCountTxt(); const r = $('#fclear'); if (r) r.style.display = (UI.fam || UI.maxp) ? '' : 'none'; }
@@ -57,7 +57,7 @@ function clearFilters() { UI.fam = ''; UI.maxp = 0; UI.limit = PAGE; render(); }
 function shopFiltered() {
   const q = new URLSearchParams((location.hash.split('?')[1] || ''));
   const g = q.get('g') || ''; const sort = q.get('sort') || 'new';
-  let list = DB.products.filter(p => p.active);
+  let list = DB.products.filter(p => p.active && (!p.hid || (UI.q || '').trim()));
   if (g === 'men' || g === 'women' || g === 'unisex') list = list.filter(p => inSection(p, g));
   if (UI.fam) list = list.filter(p => famTokens(p).some(t => t.ar === UI.fam));
   if (UI.maxp) list = list.filter(p => p.variants.some(v => Number(v.price) <= UI.maxp));
@@ -101,7 +101,7 @@ function viewProduct(id) {
   if (!p) return '<div class="empty">المنتج غير موجود · <a href="#/shop">المتجر</a></div>';
   const sel = UI.size[p.id] ?? (p.variants.find(v => v.stock > 0) || p.variants[0]).ml;
   const v = p.variants.find(x => x.ml === sel) || p.variants[0];
-  const related = DB.products.filter(x => x.id !== p.id).sort((a, b) => (b.gender === p.gender) - (a.gender === p.gender)).slice(0, 4);
+  const related = DB.products.filter(x => x.id !== p.id && !x.hid).sort((a, b) => (b.gender === p.gender) - (a.gender === p.gender)).slice(0, 4);
   return `
   <div class="crumb"><a href="#/">${t('home')}</a> / <a href="#/shop">${t('shop')}</a> / ${esc(pname(p))}</div>
   <div class="pdp">
@@ -395,7 +395,7 @@ function heroBottle() {
 }
 
 function tickerHTML() {
-  const all = DB.products.filter(p => p.active);
+  const all = DB.products.filter(p => p.active && !p.hid);
   if (!all.length) return '';
   const want = Math.min(24, all.length), step = all.length / want;
   const pick = Array.from({ length: want }, (_, i) => all[Math.floor(i * step)]);
@@ -1151,7 +1151,7 @@ function srchLive(v) {
   if (!nrm(v)) { r.innerHTML = '<div class="sbe">اكتب اسم عطر أو ماركة أو مكوّن.</div>'; return; }
   const l = srchRank(DB.products.filter(p => p.active), v);
   if (!l.length) { r.innerHTML = '<div class="sbe">لا توجد نتائج مطابقة. جرّب كلمة أخرى، أو تواصل معنا عبر واتساب.</div>'; return; }
-  r.innerHTML = l.slice(0, 8).map(p => `<a class="sbi" href="#/p/${p.id}" onclick="srchClose()"><span class="sbt">${pimg(p, 40, 56)}</span><span class="sbn"><b>${esc(p.ar)}</b><i>${esc(p.en)}</i></span><span class="sbp">${nf(minPrice(p))} ${cur()}</span></a>`).join('') + (l.length > 8 ? `<a class="sbm" href="#/shop" onclick="srchAllGo()">عرض كل النتائج (${arDigits(l.length)})</a>` : '');
+  r.innerHTML = l.slice(0, 8).map(p => `<a class="sbi" href="#/p/${p.id}" onclick="srchClose()"><span class="sbt">${pimg(p, 40, 56)}</span><span class="sbn"><b>${esc(p.ar)}</b><i>${esc(p.en)}</i></span><span class="sbp">${p.hid ? (isAr() ? 'غير متوفر حاليًا' : 'Not available') : nf(minPrice(p)) + ' ' + cur()}</span></a>`).join('') + (l.length > 8 ? `<a class="sbm" href="#/shop" onclick="srchAllGo()">عرض كل النتائج (${arDigits(l.length)})</a>` : '');
   if (typeof lazyImages === 'function') lazyImages();
 }
 function srchAllGo() { const i = document.getElementById('srchin'); UI.q = i ? i.value : ''; srchClose(); }
@@ -1360,7 +1360,7 @@ function bundleLine(p) {
 }
 function suggestedList() {
   const best = p => (p.badgeAr === 'الأكثر مبيعًا' ? 0 : 1);
-  const act = (DB.products || []).filter(p => p.active !== false).map(p => ({ p, l: bundleLine(p) })).filter(x => x.l).sort((a, b) => best(a.p) - best(b.p));
+  const act = (DB.products || []).filter(p => p.active !== false && !p.hid).map(p => ({ p, l: bundleLine(p) })).filter(x => x.l).sort((a, b) => best(a.p) - best(b.p));
   const by = g => act.filter(x => x.p.gender === g).map(x => x.l);
   const out = [];
   const mk = (ar, en, lines) => { if (lines.length >= 2) out.push({ ar, en, lines }); };
