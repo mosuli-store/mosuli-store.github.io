@@ -1,1 +1,1 @@
-window.CATCFG={"visible": {"2dffdb982": 20, "2beab19fe": 20, "ca5b279f2": 20, "936d45553": 20, "905cb79e7": 20, "a881b55fa": 20, "4c24ddfb5": 20, "12ab6ccaf": 20}, "sizes": [50, 100]};
+window.CATCFG={"visible": {"2dffdb982": 20, "2beab19fe": 20, "ca5b279f2": 20, "936d45553": 20, "905cb79e7": 20, "a881b55fa": 20, "4c24ddfb5": 20, "12ab6ccaf": 20}, "sizes": [30, 50, 100]};
