@@ -250,7 +250,7 @@ function headerHTML() {
     <div class="hicons">
       <a href="#/wishlist" class="wishlink" aria-label="${isAr() ? 'المفضلة' : 'Wishlist'}">♡<b id="wcnt">${wishCount() ? ' ' + wishCount() : ''}</b></a>
       <button onclick="goOrders()" class="ordbtn">${isAr() ? 'الطلبات' : 'Orders'}</button>
-      <button onclick="srchOpen()" title="بحث" aria-label="بحث" class="srchbtn">🔍 بحث</button>
+      <button onclick="srchOpen()" title="${isAr() ? 'بحث' : 'Search'}" aria-label="${isAr() ? 'بحث' : 'Search'}" class="srchbtn">🔍 ${isAr() ? 'بحث' : 'Search'}</button>
       <button onclick="toggleLang()" title="language">${isAr() ? 'EN' : 'ع'}</button>
       <a href="${DB.live ? (typeof authUser === 'function' && authUser() ? '#/account' : '#/login') : '#/track'}" style="color:inherit">${t('account')}</a>
       <button class="cartbtn${cartCount() ? '' : ' z'}" onclick="go('#/cart')" aria-label="${t('cart')}" title="${t('cart')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2 11h10.4l2-8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg><b id="cartCount">${cartCount()}</b></button>
