@@ -112,7 +112,7 @@ function viewProduct(id) {
       <div class="rate"><span style="color:${totalStock(p) ? 'var(--ok)' : 'var(--bad)'}">${totalStock(p) ? t('available') : t('out')}</span></div>
       <div class="prices"><b>${nf(v.price)} ${cur()}</b>${offerOn(v) ? `<s>${nf(regOf(v))} ${cur()}</s>` : ''}</div>
       ${offerBadge(v)}${offerOn(v) ? `<div class="oline">${isAr() ? 'سعر افتتاح المتجر لفترة محدودة' : 'Store opening price for a limited time'}</div>` : ''}
-      ${descHtml(p.descAr)}
+      ${descHtml(!isAr() && window.DESC_EN && window.DESC_EN[p.id] ? window.DESC_EN[p.id] : p.descAr)}
       ${p.ref ? `<div class="refl" style="font-size:13px">${isAr() ? 'المرجع' : 'Reference'}: <b>${esc(p.ref)}</b></div>` : ''}${p.aging ? `<div class="refl" style="font-size:13px">${esc(agingText(p.aging))}</div>` : ''}
       <div style="font-size:11.5px;color:var(--mut);margin-bottom:6px">${t('size')}</div>
       <div class="opt">${p.variants.map(x => `<button class="${x.ml === sel ? 'on' : ''}" ${x.stock ? '' : 'disabled'} onclick="pickSize('${p.id}',${x.ml})">${x.ml}ml<b>${nf(x.price)} ${cur()}</b></button>`).join('')}</div>

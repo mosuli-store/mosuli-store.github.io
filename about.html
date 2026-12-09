@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><script>window.__B="72db659ee3";(function(){
+try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}
+function show(j,hard,apk){if(!window.MosuliAndroid||document.getElementById("upd"))return;var d=document.createElement("div");d.id="upd";d.setAttribute("dir","rtl");
+var box='background:#14101a;border:1px solid #c9a227;color:#efe3c4;padding:18px;max-width:420px;width:100%;text-align:center;font-family:Cairo,sans-serif;font-size:15px;line-height:1.8';
+var bt='background:linear-gradient(135deg,#e8cf8f,#c9a227);color:#1a1308;border:0;padding:10px 22px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;margin:6px';
+var bg='background:none;color:#e8cf8f;border:1px solid #6b5a2a;padding:10px 22px;font-family:inherit;font-size:14px;cursor:pointer;margin:6px';
+d.style.cssText=hard?"position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(8,6,10,.97);display:flex;align-items:center;justify-content:center;padding:24px":"position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;display:flex;justify-content:center";
+d.innerHTML='<div style="'+box+'"><b style="color:#e8cf8f;font-size:17px">'+(hard?"تحديث مطلوب":"تحديث متاح")+'</b><div>'+(hard?"لازم تحدّث المتجر عشان تكمل.":"في نسخة جديدة من المتجر.")+'</div><button id="updgo" style="'+bt+'">حدّث الآن</button>'+(hard?"":'<button id="updlater" style="'+bg+'">لاحقًا</button>')+'</div>';
+document.body.appendChild(d);
+document.getElementById("updgo").onclick=function(){if(apk){try{window.MosuliAndroid.openUrl(apk)}catch(e){location.href=apk}}else location.reload()};
+var l=document.getElementById("updlater");if(l)l.onclick=function(){try{localStorage.setItem("__upd_dismiss",j.v)}catch(e){}d.remove()}}
+function chk(first){fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+if(j&&j.apk&&window.MosuliAndroid&&window.MosuliAndroid.getVersionCode){var cur=0;try{cur=Number(window.MosuliAndroid.getVersionCode())}catch(e){}
+if(cur&&cur<Number(j.apk.code)){var ar=Date.parse(j.apk.released||j.released||""),ag=(j.grace_days==null?10:j.grace_days)*86400000,ah=ar&&Date.now()>=ar+ag,ad="";try{ad=localStorage.getItem("__upd_dismiss")}catch(e){}
+if(ah||ad!=="apk"+j.apk.code){var go=function(){show({v:"apk"+j.apk.code},ah,j.apk.url)};if(document.body)go();else document.addEventListener("DOMContentLoaded",go)}return}}
+if(!window.MosuliAndroid){if(j&&j.v&&j.v!==window.__B&&first&&sessionStorage.getItem("__rl")!==j.v){sessionStorage.setItem("__rl",j.v);location.reload()}return}
+if(!j||!j.v||j.v===window.__B)return;
+if(first&&sessionStorage.getItem("__rl")!==j.v){sessionStorage.setItem("__rl",j.v);location.reload();return}
+var rel=Date.parse(j.released||""),g=(j.grace_days==null?10:j.grace_days)*86400000;
+var hard=rel&&Date.now()>=rel+g;
+var dis="";try{dis=localStorage.getItem("__upd_dismiss")}catch(e){}
+if(hard||dis!==j.v){if(document.body)show(j,hard);else document.addEventListener("DOMContentLoaded",function(){show(j,hard)})}
+}).catch(function(){})}
+chk(true);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)chk(false)});
+setInterval(function(){chk(false)},1800000);
+})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a080c">
+<title>عن موصلي | MOSULI</title>
+<meta name="description" content="موصلي بيت عطور: زيوت عطرية مركّزة معتّقة بعناية، دفع عند الاستلام وتوصيل لكل محافظات مصر.">
+<link rel="canonical" href="https://mosuli-store.github.io/about.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="موصلي MOSULI">
+<meta property="og:title" content="عن موصلي | MOSULI">
+<meta property="og:description" content="موصلي بيت عطور: زيوت عطرية مركّزة معتّقة بعناية، دفع عند الاستلام وتوصيل لكل محافظات مصر.">
+<meta property="og:url" content="https://mosuli-store.github.io/about.html">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:image" content="https://mosuli-store.github.io/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mosuli-store.github.io/share.png">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/styles.css?v=72db659ee3">
+
+</head>
+<body>
+<div class="bar">الدفع عند الاستلام <span>•</span> توصيل ٢-٤ أيام لكل مصر <span>•</span> <i class="nw">شحن مجاني للطلبات بقيمة 1000 جنيه أو أكثر</i></div>
+<header>
+  <a class="brand" href="/"><b>موصلي</b><span>MOSULI</span></a>
+  <nav><a href="/">الرئيسية</a><a href="/#/shop">المتجر</a><a href="/#/shop?g=unisex">المجموعات</a><a href="/#/shop?sort=best">الأكثر مبيعًا</a></nav>
+  <div class="hicons"><a href="/#/cart" class="cartbtn">السلة</a></div>
+</header><div class="wrap rp" style="padding:30px 18px;max-width:820px">
+<h1>عن موصلي</h1>
+<p>موصلي بيت عطور: زيوت عطرية مركّزة مستوحاة من عبق بغداد العباسية، معتّقة بعناية وتوصلك لباب البيت.</p>
+<h2>ما نقدّمه</h2>
+<ul>
+<li>أحجام ٣٠ و٥٠ و١٠٠ مل، ومع كل زجاجة تستر مجاني حجمه حوالي ٣ مل لتجربة العطر قبل فتح الزجاجة الكبيرة.</li>
+<li>الدفع عند الاستلام، والتوصيل من ٢ إلى ٤ أيام عمل لكل محافظات مصر.</li>
+<li>استرجاع خلال ١٤ يومًا من الاستلام، حسب <a href="/returns.html">سياسة الاسترجاع</a>.</li>
+<li>نكتب بوضوح على كل منتج أنه محاكاة بجودة عالية للعطر الأصلي، وليس العطر الأصلي نفسه.</li>
+</ul>
+<h2>هل لديك سؤال؟</h2>
+<p>تواصل معنا عبر <a href="/#/contact">واتساب</a> أو على <a href="mailto:msuli.st0re@gmail.com" dir="ltr">msuli.st0re@gmail.com</a>.</p>
+<p><a class="btn" href="/#/shop">تصفح العطور</a></p></div><footer>
+  <div><div class="brand"><b>موصلي</b><span>MOSULI</span></div>
+    <p style="margin-top:10px">زيوت عطرية فاخرة مستوحاة من عبق الحضارة العباسية. تعتيق بعناية، تركيز عالٍ، وتوصيل لكل مصر.</p>
+    <div class="pay"><span>الدفع عند الاستلام</span><span>فودافون كاش</span><span>InstaPay</span><span>تحويل بنكي</span></div></div>
+  <div><h4>المتجر</h4><a href="/#/shop">كل العطور</a><a href="/#/shop?g=men">رجالي</a><a href="/#/shop?g=women">حريمي</a><a href="/#/shop?g=unisex">للجنسين</a></div>
+  <div><h4>المساعدة</h4><a href="/#/track">تتبّع الطلب</a><a href="/returns.html">سياسة الاسترجاع</a><a href="/#/shipping">الشحن والدفع</a><a href="/about.html">عن موصلي</a><a href="/privacy.html">سياسة الخصوصية</a></div>
+  <div><h4>تواصل</h4><a href="/#/contact">تواصل معنا</a><a href="mailto:msuli.st0re@gmail.com" dir="ltr">msuli.st0re@gmail.com</a><a href="/#/shop">العطور</a></div>
+</footer>
+
+</body>
+</html>
