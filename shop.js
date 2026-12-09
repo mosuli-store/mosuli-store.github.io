@@ -143,6 +143,7 @@ function addPdp(pid, ml) { addToCart(pid, ml, pdpQtyVal); pdpQtyVal = 1; }
 
 function viewCart() {
   const items = DB.cart.items;
+  bundleFetch();
   const sub = cartSubtotal(); const disc = cartDiscount(sub); const bdl = cartBundleDiscount();
   const after = sub - disc - bdl;
   const gov = DB.cart.gov || 'القاهرة';
@@ -225,6 +226,7 @@ function viewCheckout() {
   const gate = checkoutGate(); if (gate) return gate;
   const items = DB.cart.items;
   if (!items.length) return '<div class="empty">' + t('emptyCart') + ' · <a href="#/shop">' + t('continue') + '</a></div>';
+  bundleFetch();
   const sub = cartSubtotal(); const disc = cartDiscount(sub); const bdl = cartBundleDiscount(); const after = sub - disc - bdl;
   const gov = DB.cart.gov || 'القاهرة'; const ship = shipFeeFor(gov, after); const total = after + ship;
   const pay = DB.cart.pay || 'cod';

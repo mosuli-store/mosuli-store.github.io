@@ -289,18 +289,25 @@ const cartSubtotal = () => DB.cart.items.reduce((s, i) => {
   const p = DB.products.find(x => x.id === i.pid); if (!p) return s;
   const v = p.variants.find(x => x.ml === i.ml); return s + (v ? v.price * i.qty : 0);
 }, 0);
-/* Bundle discount: rules come from the server table (store_bundle_rules). Display only; the order function is the source of truth. */
+/* Bundle discount: the number always comes from the server (store_bundle_discount), never computed here. */
+let _bdBusy = false;
+function bundleFetch() {
+  const items = DB.cart.items || [];
+  if (!items.length) { DB.cart.bdisc = 0; DB.cart.bdsig = ''; return; }
+  const sig = cartSig();
+  if (DB.cart.bdsig === sig || _bdBusy) return;
+  _bdBusy = true;
+  const payload = items.map(i => ({ product_id: (DB.products.find(p => p.id === i.pid) || {}).cid || i.pid, size_ml: i.ml, qty: i.qty }));
+  cloudRpc('store_bundle_discount', { items: payload }).then(r => {
+    _bdBusy = false;
+    const v = Number(r);
+    if (isFinite(v)) { DB.cart.bdisc = v; DB.cart.bdsig = cartSig(); save(); render(); }
+  }).catch(() => { _bdBusy = false; });
+}
 function cartBundleDiscount() {
-  const rules = DB.bundleRules || []; if (!rules.length) return 0;
-  const g = {};
-  (DB.cart.items || []).forEach(i => { const k = i.pid + '|' + i.ml; g[k] = (g[k] || 0) + i.qty; });
-  let off = 0;
-  Object.keys(g).forEach(k => {
-    const ml = Number(k.split('|')[1]), q = g[k]; let best = 0;
-    rules.forEach(r => { if (Number(r.size_ml) === ml && q >= Number(r.qty)) best = Math.max(best, Number(r.off) || 0); });
-    off += best;
-  });
-  return off;
+  if (!DB.cart.items || !DB.cart.items.length) return 0;
+  if (DB.cart.bdsig !== cartSig()) { bundleFetch(); return 0; }
+  return Number(DB.cart.bdisc) || 0;
 }
 function cartDiscount(sub) {
   const c = DB.cart.coupon; if (!c) return 0;
