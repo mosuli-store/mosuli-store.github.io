@@ -143,8 +143,8 @@ function addPdp(pid, ml) { addToCart(pid, ml, pdpQtyVal); pdpQtyVal = 1; }
 
 function viewCart() {
   const items = DB.cart.items;
-  const sub = cartSubtotal(); const disc = cartDiscount(sub);
-  const after = sub - disc;
+  const sub = cartSubtotal(); const disc = cartDiscount(sub); const bdl = cartBundleDiscount();
+  const after = sub - disc - bdl;
   const gov = DB.cart.gov || 'القاهرة';
   const ship = items.length ? shipFeeFor(gov, after) : 0;
   const total = after + ship;
@@ -173,6 +173,7 @@ function viewCart() {
       <div class="ph"><b>${isAr() ? 'ملخص الطلب' : 'Order summary'}</b></div>
       <div class="pb">
         <div class="li"><span>${t('subtotal')}</span><span>${nf(sub)} ${cur()}</span></div>
+        ${bdl ? `<div class="li"><span>${isAr() ? 'خصم الحزمة' : 'Bundle discount'}</span><span style="color:var(--ok)">− ${nf(bdl)}</span></div>` : ''}
         ${disc ? `<div class="li"><span>${t('discount')} (${esc(DB.cart.coupon)})</span><span style="color:var(--ok)">− ${nf(disc)}</span></div>` : ''}
         <div class="li"><span>${t('ship')}</span><span>${ship ? nf(ship)+' '+cur() : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
@@ -224,7 +225,7 @@ function viewCheckout() {
   const gate = checkoutGate(); if (gate) return gate;
   const items = DB.cart.items;
   if (!items.length) return '<div class="empty">' + t('emptyCart') + ' · <a href="#/shop">' + t('continue') + '</a></div>';
-  const sub = cartSubtotal(); const disc = cartDiscount(sub); const after = sub - disc;
+  const sub = cartSubtotal(); const disc = cartDiscount(sub); const bdl = cartBundleDiscount(); const after = sub - disc - bdl;
   const gov = DB.cart.gov || 'القاهرة'; const ship = shipFeeFor(gov, after); const total = after + ship;
   const pay = DB.cart.pay || 'cod';
   return `
@@ -258,7 +259,8 @@ function viewCheckout() {
       <div class="ph"><b>${t('items')} (${cartCount()})</b></div>
       <div class="pb">
         ${items.map(i => { const p = DB.products.find(x => x.id === i.pid); const v = p.variants.find(x => x.ml === i.ml); return `<div class="li"><span>${esc(pname(p))} ${i.ml}ml × ${i.qty}</span><span>${nf(v.price * i.qty)}</span></div>`; }).join('')}
-        <div class="li" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>${t('subtotal')}</span><span>${nf(sub)}</span></div>
+        <div class="li" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>${(disc || bdl) ? (isAr() ? 'السعر قبل الخصم' : 'Price before discount') : t('subtotal')}</span><span>${nf(sub)}</span></div>
+        ${bdl ? `<div class="li"><span>${isAr() ? 'خصم الحزمة' : 'Bundle discount'}</span><span style="color:var(--ok)">− ${nf(bdl)}</span></div>` : ''}
         ${disc ? `<div class="li"><span>${t('discount')}</span><span style="color:var(--ok)">− ${nf(disc)}</span></div>` : ''}
         <div class="li"><span>${t('ship')}</span><span>${ship ? nf(ship)+' '+cur() : t('freeShip')}</span></div>
         <div class="li total"><span>${t('total')}</span><span>${nf(total)} ${cur()}</span></div>
@@ -293,13 +295,13 @@ async function placeOrder() {
     const p = DB.products.find(x => x.id === i.pid); const v = p && p.variants.find(x => x.ml === i.ml);
     if (!v || v.stock < i.qty) { if (box) box.textContent = isAr() ? 'الكمية غير متاحة: ' + (p ? pname(p) : '') : 'Not enough stock'; return; }
   }
-  const sub = cartSubtotal(); const disc = cartDiscount(sub); const after = sub - disc;
+  const sub = cartSubtotal(); const disc = cartDiscount(sub); const bdl = cartBundleDiscount(); const after = sub - disc - bdl;
   const ship = shipFeeFor(c.gov, after);
   const order = {
     id: 'o' + uid(), no: '', ts: Date.now(),
     customer: { name: c.name.trim(), phone: c.phone.trim(), gov: c.gov, city: c.city || '', address: c.addr.trim(), notes: c.notes || '' },
     items: c.items.map(i => { const p = DB.products.find(x => x.id === i.pid); const v = p.variants.find(x => x.ml === i.ml); return { pid: i.pid, ml: i.ml, qty: i.qty, price: v.price, name: p.ar }; }),
-    subtotal: sub, discount: disc, coupon: c.coupon || null, ship, total: after + ship, pay: c.pay || 'cod', status: 'new',
+    subtotal: sub, discount: disc, bundle: bdl, coupon: c.coupon || null, ship, total: after + ship, pay: c.pay || 'cod', status: 'new',
     history: [{ status: 'new', ts: Date.now() }]
   };
   if (DB.live && typeof cloudSendOrder === 'function') {

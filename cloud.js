@@ -59,6 +59,7 @@ async function cloudSync() {
       const s = (await cloudGet(CLOUD.settingsView + '?select=*&limit=1'))[0];
       if (s && s.whatsapp) DB.settings.wa = s.whatsapp;
     } catch (e) { }
+    try { const br = await cloudRpc('store_bundle_rules', {}); if (Array.isArray(br)) DB.bundleRules = br; } catch (e) { }
     save(); render();
   } catch (e) { console.warn('cloud sync failed, using built-in data', e); }
 }

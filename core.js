@@ -289,6 +289,19 @@ const cartSubtotal = () => DB.cart.items.reduce((s, i) => {
   const p = DB.products.find(x => x.id === i.pid); if (!p) return s;
   const v = p.variants.find(x => x.ml === i.ml); return s + (v ? v.price * i.qty : 0);
 }, 0);
+/* Bundle discount: rules come from the server table (store_bundle_rules). Display only; the order function is the source of truth. */
+function cartBundleDiscount() {
+  const rules = DB.bundleRules || []; if (!rules.length) return 0;
+  const g = {};
+  (DB.cart.items || []).forEach(i => { const k = i.pid + '|' + i.ml; g[k] = (g[k] || 0) + i.qty; });
+  let off = 0;
+  Object.keys(g).forEach(k => {
+    const ml = Number(k.split('|')[1]), q = g[k]; let best = 0;
+    rules.forEach(r => { if (Number(r.size_ml) === ml && q >= Number(r.qty)) best = Math.max(best, Number(r.off) || 0); });
+    off += best;
+  });
+  return off;
+}
 function cartDiscount(sub) {
   const c = DB.cart.coupon; if (!c) return 0;
   if (DB.live) return (DB.cart.cdisc && DB.cart.csig === cartSig()) ? Number(DB.cart.cdisc) : 0;
