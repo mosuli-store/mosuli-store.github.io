@@ -120,6 +120,12 @@ function viewProduct(id) {
         <div class="qty"><button onclick="pdpQty(-1)">−</button><b id="pdpQty">1</b><button onclick="pdpQty(1)">+</button></div>
         <button class="btn" style="flex:1" onclick="addPdp('${p.id}',${sel})" ${v.stock ? '' : 'disabled'}>${v.stock ? t('addCart') : t('out')}</button>
       </div>
+      ${(() => { const br = bundleRuleFor(sel, v.stock); if (!br) return '';
+        return `<div style="margin-top:12px;border:1px solid var(--line);background:var(--card);padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:150px"><b style="color:var(--gold2)">${isAr() ? 'حزمة ' + arDigits(Number(br.qty)) + ' × ' + br.size_ml + ' مل' : 'Bundle of ' + br.qty + ' × ' + br.size_ml + ' ml'}</b>
+          <div style="font-size:12px;color:var(--mut);margin-top:4px">${isAr() ? 'خصم ' + arDigits(Number(br.off)) + ' ج.م على نفس العطر' : Number(br.off) + ' EGP off the same perfume'}</div></div>
+          <button class="btn sm" onclick="addBundleTier('${p.id}',${sel},${Number(br.qty)})">${isAr() ? 'أضف ' + arDigits(Number(br.qty)) + ' للسلة' : 'Add ' + br.qty}</button>
+        </div>`; })()}
       <div class="note">${t('codNote', { n: nf(DB.settings.freeShip) })}</div>
       ${policyBox()}
       <div class="pyramid">
@@ -140,6 +146,7 @@ let pdpQtyVal = 1;
 function pdpQty(d) { pdpQtyVal = Math.max(1, Math.min(9, pdpQtyVal + d)); const el = $('#pdpQty'); if (el) el.textContent = pdpQtyVal; }
 function pickSize(pid, ml) { UI.size[pid] = ml; render(); }
 function addPdp(pid, ml) { addToCart(pid, ml, pdpQtyVal); pdpQtyVal = 1; }
+function addBundleTier(pid, ml, qty) { pdpQtyVal = Number(qty) || 1; addPdp(pid, ml); }
 
 function viewCart() {
   const items = DB.cart.items;

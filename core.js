@@ -304,6 +304,12 @@ function bundleFetch() {
     if (isFinite(v)) { DB.cart.bdisc = v; DB.cart.bdsig = cartSig(); save(); render(); }
   }).catch(() => { _bdBusy = false; });
 }
+/* Best bundle tier for one size, straight from the server rules table (used for the product-page hint). */
+function bundleRuleFor(ml, stock) {
+  const rs = (DB.bundleRules || []).filter(r => Number(r.size_ml) === Number(ml) && Number(r.qty) <= Number(stock || 0));
+  rs.sort((a, b) => Number(a.qty) - Number(b.qty));
+  return rs[0] || null;
+}
 function cartBundleDiscount() {
   if (!DB.cart.items || !DB.cart.items.length) return 0;
   if (DB.cart.bdsig !== cartSig()) { bundleFetch(); return 0; }
