@@ -317,7 +317,7 @@ async function placeOrder() {
     UI.busy = true;
     const btn = document.querySelector('button[onclick="placeOrder()"]'); if (btn) btn.disabled = true;
     DB.counter += 1; order.no = String(DB.counter);
-    const res = await cloudSendOrder(order);
+    const res = (typeof authUser === 'function' && authUser()) ? await cloudSendOrder(order) : await cloudSendOrderGuest(order);
     UI.busy = false; if (btn) btn.disabled = false;
     if (!res.ok) {
       DB.counter -= 1;
@@ -328,6 +328,7 @@ async function placeOrder() {
     }
     if (res.order_no) order.no = String(res.order_no);
     if (res.total != null) { order.total = Number(res.total); order.subtotal = Number(res.subtotal); order.ship = Number(res.shipping); order.discount = Number(res.discount) || 0; order.coupon = res.coupon || order.coupon; }
+    if (res.bundle_discount != null) order.bundle = Number(res.bundle_discount) || 0;
     order.synced = true;
   } else {
     DB.counter += 1; order.no = String(DB.counter);
@@ -801,6 +802,7 @@ async function doReset() {
 }
 async function doLogout() { const a = authUser(); authSet(null); if (a) authApi.logout(a.token); go('#/'); }
 function checkoutGate() {
+  return ''; /* guests can order: account is optional */
   if (!DB.live || authUser()) return '';
   UI._next = '#/checkout';
   return `<div class="wrap" style="max-width:480px;padding-top:26px"><div class="panel"><div class="ph"><b>سجّل دخول عشان تكمل الطلب</b></div><div class="pb">
