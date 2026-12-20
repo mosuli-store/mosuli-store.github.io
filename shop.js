@@ -108,7 +108,7 @@ function viewProduct(id) {
     <div class="gallery">${saleRibbon(p)}${pimg(p, 300, 480)}${wishBtn(p.id)}</div>
     <div>
       <h1>${esc(pname(p))}</h1>
-      <div class="en">${esc(p.en)} · EAU DE PARFUM</div>
+      <div class="en">${esc(isAr() ? p.en : p.ar)} · EAU DE PARFUM</div>
       <div class="rate"><span style="color:${totalStock(p) ? 'var(--ok)' : 'var(--bad)'}">${totalStock(p) ? t('available') : t('out')}</span></div>
       <div class="prices"><b>${nf(v.price)} ${cur()}</b>${offerOn(v) ? `<s>${nf(regOf(v))} ${cur()}</s>` : ''}</div>
       ${offerBadge(v)}${offerOn(v) ? `<div class="oline">${isAr() ? 'سعر افتتاح المتجر لفترة محدودة' : 'Store opening price for a limited time'}</div>` : ''}
