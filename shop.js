@@ -46,7 +46,7 @@ function homeSections(all) {
 }
 
 const PAGE = 24;
-function famTokens(p) { const a = String(p.famAr || '').split('•').map(x => x.trim()).filter(Boolean), e = String(p.famEn || '').split('•').map(x => x.trim()); return a.map((x, i) => ({ ar: x, en: e[i] || x })); }
+function famTokens(p) { const a = String(p.famAr || '').split('•').map(x => x.trim()).filter(Boolean); return a.map(x => ({ ar: x, en: noteEn(x) })); }
 function famList() { const m = {}; DB.products.filter(p => p.active && !p.hid).forEach(p => famTokens(p).forEach(t => { m[t.ar] = m[t.ar] || { ar: t.ar, en: t.en, n: 0 }; m[t.ar].n++; })); return Object.values(m).sort((a, b) => b.n - a.n || a.ar.localeCompare(b.ar, 'ar')); }
 function priceList() { return [...new Set(DB.products.filter(p => p.active && !p.hid).flatMap(p => p.variants.map(v => Number(v.price))))].sort((a, b) => a - b); }
 function onFam(v) { UI.fam = v; UI.limit = PAGE; shopRefresh(); }
@@ -129,9 +129,9 @@ function viewProduct(id) {
       <div class="note">${t('codNote', { n: nf(DB.settings.freeShip) })}</div>
       ${policyBox()}
       <div class="pyramid">
-        <div><b>${t('top')}</b>${esc(p.notes.top.join('، '))}</div>
-        <div><b>${t('heart')}</b>${esc(p.notes.heart.join('، '))}</div>
-        <div><b>${t('base')}</b>${esc(p.notes.base.join('، '))}</div>
+        <div><b>${t('top')}</b>${esc(isAr() ? p.notes.top.join('، ') : p.notes.top.map(noteEn).join(', '))}</div>
+        <div><b>${t('heart')}</b>${esc(isAr() ? p.notes.heart.join('، ') : p.notes.heart.map(noteEn).join(', '))}</div>
+        <div><b>${t('base')}</b>${esc(isAr() ? p.notes.base.join('، ') : p.notes.base.map(noteEn).join(', '))}</div>
       </div>
       <div class="acc">
         <div><span>${t('acc1')}</span><span>${t('acc1v')}</span></div>
@@ -978,7 +978,7 @@ function verLine() {
   let v = ''; try { if (window.MosuliAndroid && MosuliAndroid.getVersionCode) v = String(MosuliAndroid.getVersionCode()); } catch (e) { }
   let d = document.getElementById('verln');
   if (!d) { d = document.createElement('div'); d.id = 'verln'; d.setAttribute('dir', 'rtl'); d.style.cssText = 'text-align:center;font-size:11px;opacity:.55;padding:8px 0 14px'; f.appendChild(d); }
-  d.textContent = v ? 'نسخة التطبيق ' + v : 'متصفح';
+  d.textContent = v ? (isAr() ? 'نسخة التطبيق ' + v : 'App version ' + v) : (isAr() ? 'متصفح' : 'Browser');
 }
 
 setTimeout(pageSounds, 0);

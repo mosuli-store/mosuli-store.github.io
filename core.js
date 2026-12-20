@@ -186,10 +186,14 @@ const t = (k, vars) => {
 const isAr = () => UI.lang === 'ar';
 const pname = p => isAr() ? p.ar : p.en;
 const cur = () => isAr() ? DB.settings.currency : 'EGP';
-const pfam = p => isAr() ? p.famAr : p.famEn;
+const noteEn = n => (!isAr() && window.NOTES_EN && window.NOTES_EN[String(n).trim()]) ? window.NOTES_EN[String(n).trim()] : String(n);
+const famEnOf = p => String(p.famAr || '').split('•').map(x => x.trim()).filter(Boolean).map(noteEn).join(' • ');
+const pfam = p => isAr() ? p.famAr : famEnOf(p);
 
 /* ===== UI state + router ===== */
 const UI = { lang: 'ar', route: '', filters: { gender: '', sort: 'new' }, size: {}, modal: null };
+/* keep the visitor's language choice across reloads */
+try { if (DB && DB.lang === 'en') UI.lang = 'en'; } catch (e) { }
 
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
@@ -271,7 +275,7 @@ function footerHTML() {
   ${DB.live ? '' : `<div class="demo">${isAr() ? 'نسخة معاينة — الأسعار والبيانات تجريبية' : 'Preview build — prices and data are placeholders'}</div>`}`;
 }
 
-function toggleLang() { UI.lang = isAr() ? 'en' : 'ar'; render(); }
+function toggleLang() { UI.lang = isAr() ? 'en' : 'ar'; try { DB.lang = UI.lang; save(); } catch (e) { } render(); }
 function toast(msg) {
   let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
   el.textContent = msg; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200);
