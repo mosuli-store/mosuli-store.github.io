@@ -209,7 +209,14 @@ function render() {
   document.body.dir = isAr() ? 'rtl' : 'ltr';
   const app = $('#app');
   try {
-    if (parts[0] === 'admin') app.innerHTML = adminShell(parts.slice(1));
+    if (parts[0] === 'admin') {
+      /* the storefront has no real admin: the owner's manager is a separate app */
+      const MGR = 'https://7elhawary-art.github.io/mosuli-cloud/';
+      app.innerHTML = '<div class="empty" style="padding:40px 20px;text-align:center">' +
+        '<p style="margin-bottom:16px">لوحة تحكم المتجر في تطبيق الإدارة المنفصل. جاري التحويل…</p>' +
+        '<p><a class="btn" href="' + MGR + '">افتح تطبيق الإدارة</a></p></div>';
+      try { location.replace(MGR); } catch (e) { }
+    }
     else app.innerHTML = storeShell(parts);
   } catch (e) {
     console.error(e);
